@@ -1,0 +1,168 @@
+.ka {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.ka-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ka-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+}
+
+.ka-status-bad {
+  color: var(--error);
+}
+
+.ka-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+
+.ka-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 12px;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.ka-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+
+.ka-count {
+  color: var(--text-tertiary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ka-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ka-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+}
+
+.ka-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.ka-open:hover {
+  background: var(--e1);
+}
+
+.ka-open:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.ka-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-12);
+}
+
+.ka-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ka-value {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ka-detail {
+  color: var(--text-secondary);
+  font-size: var(--fs-11, 11px);
+  line-height: 1.4;
+}
+
+.ka-action {
+  flex: none;
+  margin-top: 4px;
+}
+
+.ka-more {
+  margin: 4px 12px 0;
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+}
+
+.ka-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 12px 10px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--field-bg);
+}
+
+.ka-tab {
+  flex: 1;
+  height: 24px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.ka-tab[aria-pressed="true"] {
+  background: var(--e2);
+  color: var(--text-primary);
+}
+
+.ka-tab:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}

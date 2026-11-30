@@ -1,0 +1,116 @@
+.palette-scrim {
+  position: fixed;
+  inset: var(--titlebar-h) 0 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 38px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(420px, calc(100vh - 120px));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--panel-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  animation: palette-in var(--t-quick) var(--ease-out);
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palette {
+    animation: none;
+  }
+}
+
+.palette-input {
+  flex: none;
+  height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-14);
+  outline: none;
+}
+
+.palette-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.palette-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  list-style: none;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  cursor: default;
+}
+
+.palette-item[aria-selected="true"] {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+
+.palette-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-label mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.palette-where {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+}
+
+.palette-group {
+  padding: 10px 10px 4px;
+  color: var(--text-tertiary);
+  font-size: var(--fs-11);
+  font-weight: 500;
+}
+
+.palette-group:first-child {
+  padding-top: 6px;
+}
+
+.palette-empty {
+  padding: 10px;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+}

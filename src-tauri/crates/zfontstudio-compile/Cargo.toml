@@ -1,0 +1,29 @@
+[package]
+name = "zfontstudio-compile"
+description = "Font compiling for ZFontStudio: fontc for TrueType and variable fonts, our own CFF writer for OpenType CFF"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[dependencies]
+zfontstudio-core = { workspace = true }
+fontc = { workspace = true }
+norad = { workspace = true }
+kurbo = { workspace = true }
+read-fonts = { workspace = true }
+write-fonts = { workspace = true }
+skrifa = { workspace = true }
+thiserror = { workspace = true }
+plist = { workspace = true }
+serde = { workspace = true }
+unicode-normalization = { workspace = true }
+fea-rs = "2"
+brotli = "9"
+flate2 = "1"
+fontdrasil = "2"
+
+[dev-dependencies]
+serde_json = { workspace = true }

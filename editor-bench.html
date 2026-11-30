@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZFontStudio editor bench</title>
+  </head>
+  <body>
+    <div class="bench">
+      <div id="stage"></div>
+      <aside class="bench-side">
+        <button id="run" type="button">Run</button>
+        <p id="status">Drags points in the real glyph editor on dense synthetic glyphs and records frame times.</p>
+        <div class="bench-results"><table id="results"></table></div>
+      </aside>
+    </div>
+    <script type="module" src="/src/bench/editor.tsx"></script>
+  </body>
+</html>

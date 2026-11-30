@@ -1,0 +1,244 @@
+.gi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 12px 16px;
+  overflow-y: auto;
+}
+
+.gi-head {
+  display: grid;
+  gap: 2px;
+  margin-top: -4px;
+}
+
+.gi-preview {
+  margin: -10px -12px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.gi-preview canvas {
+  display: block;
+}
+
+.gi-char {
+  margin-right: 8px;
+  color: var(--text-primary);
+}
+
+.gi-name {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.gi-sub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.gi-disclosure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.gi-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  padding: 2px 4px 2px 0;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.gi-disclosure-toggle:hover {
+  color: var(--text-primary);
+}
+
+.gi-disclosure-toggle:focus-visible {
+  outline: 1px solid var(--focus);
+}
+
+.gi-disclosure-chevron {
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.gi-disclosure-toggle[aria-expanded="true"] .gi-disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gi-disclosure-chevron {
+    transition: none;
+  }
+}
+
+.gi-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.gi-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gi-color {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.gi-color[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 3px var(--text-primary);
+}
+
+.gi-color:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gi-color-none {
+  border-color: var(--line-strong);
+  background: linear-gradient(135deg, transparent 45%, var(--line-strong) 45%, var(--line-strong) 55%, transparent 55%);
+}
+
+.gi-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  color: var(--warning);
+  font-size: var(--fs-12);
+  list-style: none;
+}
+
+.gi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.gi-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gi-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gi-item-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.gi-item-head-center {
+  align-items: center;
+}
+
+.gi-item-action {
+  flex: none;
+}
+
+.gi-link {
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gi-link:hover {
+  text-decoration-color: var(--text-secondary);
+}
+
+.gi-link:disabled {
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: default;
+}
+
+.gi-link:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gi-missing {
+  color: var(--warning);
+  font-size: var(--fs-11);
+}
+
+.gi-keys-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.gi-interp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--warning);
+  font-size: var(--fs-12);
+}
+
+.gi-interp li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.gi-ok {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.gi-groups {
+  display: flex;
+  gap: 6px;
+}

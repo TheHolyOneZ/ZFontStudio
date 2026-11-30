@@ -1,0 +1,130 @@
+.export-files li {
+  display: flex;
+  gap: 10px;
+}
+
+.export-size {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.export-hint {
+  color: var(--text-secondary);
+}
+
+.export-hint-warn {
+  color: var(--warning);
+}
+
+.pf-empty {
+  max-width: 52ch;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+}
+
+.pf-list {
+  display: grid;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.pf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pf-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-name {
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.pf-summary {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.pf-path {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-actions .zs-button {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-12);
+}
+
+.pf-actions .pf-icon {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.pf-jobs {
+  display: grid;
+  gap: 6px;
+  border: 0;
+}
+
+.pf-jobs legend {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.pf-check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.pf-check input {
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.pf-check[data-off] > span:first-of-type {
+  color: var(--text-tertiary);
+}
+
+.pf-note {
+  color: var(--text-tertiary);
+  font-size: var(--fs-11);
+}
+
+.pf-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pf-folder .zs-button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-12);
+}

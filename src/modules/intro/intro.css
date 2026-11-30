@@ -1,0 +1,69 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  cursor: default;
+}
+
+.intro-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  opacity: 0;
+  will-change: transform;
+}
+
+.intro-svg {
+  display: block;
+  width: min(360px, 60vw);
+  height: auto;
+  overflow: visible;
+}
+
+.intro-baseline {
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+}
+
+.intro-z {
+  fill: var(--text-primary);
+  stroke: var(--text-primary);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.intro-s {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.intro-handle {
+  stroke: var(--text-tertiary);
+  stroke-width: 2.5;
+}
+
+.intro-dot {
+  fill: var(--canvas);
+  stroke: var(--text-secondary);
+  stroke-width: 3;
+}
+
+.intro-node {
+  fill: var(--canvas);
+  stroke: var(--text-primary);
+  stroke-width: 3.5;
+}
+
+.intro-word {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-lead), var(--font-ui);
+  font-size: 22px;
+  letter-spacing: 0.01em;
+}

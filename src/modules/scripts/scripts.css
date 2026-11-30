@@ -1,0 +1,132 @@
+.sc-panel {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  padding: 0 12px 10px;
+}
+
+.sc-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px;
+}
+
+.sc-bar .zs-button {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-12);
+}
+
+.sc-field {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.sc-field:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+
+.sc-name {
+  width: 220px;
+}
+
+.sc-spacer {
+  flex: 1;
+}
+
+.sc-lang {
+  color: var(--text-tertiary);
+  font-size: var(--fs-11);
+}
+
+.sc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+  gap: 10px;
+  min-height: 0;
+}
+
+.sc-editor {
+  display: flex;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  overflow: hidden;
+}
+
+.sc-editor:focus-within {
+  border-color: var(--focus);
+}
+
+.sc-gutter {
+  flex: none;
+  min-width: 34px;
+  padding: 8px 8px 8px 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  line-height: 18px;
+  text-align: right;
+  user-select: none;
+}
+
+.sc-code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  line-height: 18px;
+  resize: none;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.sc-code:focus {
+  outline: none;
+}
+
+.sc-output {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  line-height: 18px;
+}
+
+.sc-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sc-hint {
+  color: var(--text-tertiary);
+  font-family: var(--font-ui);
+}
+
+.sc-error {
+  color: var(--error);
+}
+
+.sc-done {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+}
