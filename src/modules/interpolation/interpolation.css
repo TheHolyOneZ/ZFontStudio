@@ -1,0 +1,17 @@
+.interp-status {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--warning);
+  font: inherit;
+  cursor: pointer;
+}
+
+.interp-status:hover {
+  text-decoration: underline;
+}
+
+.interp-status:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}

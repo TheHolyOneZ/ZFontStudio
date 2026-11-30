@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="A" format="2">
+  <advance width="500"/>
+  <unicode hex="0041"/>
+  <unicode hex="0391"/>
+  <note>
+first line
+second line
+</note>
+  <image fileName="a.png" xScale="0.5" yScale="0.5" xOffset="10" yOffset="20" color="1,0,0,0.5"/>
+  <guideline x="100" name="stem"/>
+  <guideline y="500.5"/>
+  <guideline x="10" y="20" angle="45" color="0,0,1,1" identifier="g1"/>
+  <anchor x="250" y="700" name="top"/>
+  <anchor x="250.25" y="-10" name="bottom" color="1,0,0,1" identifier="a1"/>
+  <outline>
+    <contour identifier="c1">
+      <point x="60" y="0" type="line"/>
+      <point x="100.5" y="0" type="line" name="corner"/>
+      <point x="200" y="50"/>
+      <point x="200" y="150"/>
+      <point x="100" y="200" type="curve" smooth="yes" identifier="p1"/>
+    </contour>
+    <contour>
+      <point x="0" y="0" type="move"/>
+      <point x="10" y="10" type="line"/>
+    </contour>
+    <contour>
+      <point x="0" y="0" type="qcurve"/>
+      <point x="5" y="5"/>
+      <point x="10" y="0" type="qcurve"/>
+    </contour>
+    <component base="B"/>
+    <component base="C" xScale="0.5" yScale="0.5" xOffset="10" yOffset="-20.5" identifier="k1"/>
+  </outline>
+  <lib>
+    <dict>
+      <key>com.example.data</key>
+      <data>
+      AAE=
+      </data>
+      <key>com.example.dict</key>
+      <dict>
+        <key>a</key>
+        <dict>
+          <key>nested</key>
+          <real>1.0</real>
+        </dict>
+        <key>b</key>
+        <string>x</string>
+      </dict>
+      <key>com.example.int</key>
+      <integer>5</integer>
+      <key>com.example.list</key>
+      <array>
+        <string>a</string>
+        <integer>2</integer>
+        <true/>
+      </array>
+      <key>com.example.real</key>
+      <real>1.5</real>
+      <key>public.markColor</key>
+      <string>1,0,0,1</string>
+    </dict>
+  </lib>
+</glyph>

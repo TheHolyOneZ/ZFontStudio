@@ -1,0 +1,41 @@
+.gs-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 4px;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.gs-plan li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.gs-char {
+  min-width: 1em;
+  font-size: var(--fs-16);
+}
+
+.gs-name {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-11);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-13);
+}
+
+.gs-check input {
+  accent-color: var(--accent);
+}

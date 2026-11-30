@@ -1,0 +1,310 @@
+.ts-start {
+  --ts-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--canvas);
+}
+
+.ts-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  align-items: start;
+  gap: 64px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 88px 56px 56px;
+}
+
+.ts-title {
+  margin: 0;
+  font-size: var(--fs-28);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.ts-lead {
+  max-width: 40ch;
+  margin: 12px 0 28px;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  line-height: 1.55;
+}
+
+.ts-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  transition: background-color 220ms var(--ts-ease);
+}
+
+.ts-action:hover:not(:disabled) {
+  background: var(--e1);
+}
+
+.ts-action:active:not(:disabled) .ts-action-icon {
+  transform: scale(0.94);
+}
+
+.ts-action:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.ts-action-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel-bg);
+  color: var(--text-secondary);
+  transition:
+    transform 220ms var(--ts-ease),
+    color 220ms var(--ts-ease),
+    border-color 220ms var(--ts-ease);
+}
+
+.ts-action:hover:not(:disabled) .ts-action-icon {
+  border-color: var(--line-strong);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.ts-action[data-primary] .ts-action-icon {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ts-action-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ts-action-title {
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+
+.ts-action-body {
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+}
+
+.ts-error {
+  margin: 14px 12px 0;
+  color: var(--error);
+  font-size: var(--fs-12);
+  user-select: text;
+}
+
+.ts-recent-title {
+  margin: 36px 12px 8px;
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.ts-recent-empty {
+  margin: 0 12px;
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+}
+
+.ts-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-recent-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ts-recent-open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  transition: background-color 220ms var(--ts-ease);
+}
+
+.ts-recent-open:hover:not(:disabled) {
+  background: var(--e1);
+}
+
+.ts-recent-open:focus-visible,
+.ts-recent-forget:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.ts-recent-name {
+  overflow: hidden;
+  font-size: var(--fs-13);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-recent-path {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-recent-when {
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ts-recent-forget {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity 160ms var(--ts-ease);
+}
+
+.ts-recent-row:hover .ts-recent-forget,
+.ts-recent-forget:focus-visible {
+  opacity: 1;
+}
+
+.ts-recent-forget:hover {
+  background: var(--e2);
+  color: var(--text-primary);
+}
+
+.ts-card {
+  margin: 8px 0 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r-lg) * 2);
+  background: rgba(var(--ink-rgb), 0.025);
+}
+
+.ts-card-core {
+  --font-specimen: "ZS Specimen";
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 400px;
+  padding: 44px 44px 28px;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: calc(var(--r-lg) * 2 - 6px);
+  background: var(--panel-bg);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.06);
+}
+
+.ts-specimen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-primary);
+  opacity: 0;
+  transition: opacity 400ms var(--ts-ease);
+}
+
+.ts-card-core[data-ready] .ts-specimen {
+  opacity: 1;
+}
+
+.ts-specimen-line {
+  font-size: min(10.4cqi, 96px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  user-select: none;
+}
+
+.ts-specimen-small {
+  color: var(--text-secondary);
+  font-size: min(6.6cqi, 58px);
+}
+
+.ts-specimen-text {
+  max-width: 34em;
+  margin-top: 8px;
+  color: var(--text-tertiary);
+  font-size: min(2.6cqi, 18px);
+  line-height: 1.5;
+}
+
+.ts-caption {
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+}
+
+@media (max-width: 1000px) {
+  .ts-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: 56px 32px 40px;
+  }
+
+  .ts-card-core {
+    min-height: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-action,
+  .ts-action-icon,
+  .ts-recent-open,
+  .ts-recent-forget,
+  .ts-specimen {
+    transition: none;
+  }
+}

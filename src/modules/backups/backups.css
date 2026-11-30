@@ -1,0 +1,33 @@
+.bk-list {
+  display: grid;
+}
+
+.bk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.bk-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-files {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.bk-ask {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.bk-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}

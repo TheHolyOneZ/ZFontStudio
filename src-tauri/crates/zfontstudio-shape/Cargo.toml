@@ -1,0 +1,18 @@
+[package]
+name = "zfontstudio-shape"
+description = "Text shaping for ZFontStudio previews, built on harfrust"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[dependencies]
+harfrust = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+zfontstudio-compile = { workspace = true }
+norad = { workspace = true }
+plist = { workspace = true }

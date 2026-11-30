@@ -1,0 +1,148 @@
+:root {
+  --titlebar-h: 34px;
+  color-scheme: dark;
+
+  --canvas: #0e0d12;
+  --toolbar-bg: #121116;
+  --sidebar-bg: #131217;
+  --card-bg: #18171c;
+  --panel-bg: #1b1a1f;
+  --field-bg: #19181d;
+  --line: #232227;
+  --text-primary: #e9e7ef;
+  --text-secondary: #96949b;
+  --specimen: #e9e7ef;
+  --accent: #9d8ff4;
+  --accent-ink: #15112b;
+  --selection: #9d8ff4;
+  --focus: #9d8ff4;
+  --toggle-on: #9d8ff4;
+  --toggle-off: #313035;
+  --toggle-thumb: #ffffff;
+  --slider: #9d8ff4;
+  --scrollbar: #3a393e;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --scrim: #0e0d12;
+  --ink-rgb: 233, 231, 239;
+  --scrim-rgb: 14, 13, 18;
+  --accent-rgb: 157, 143, 244;
+  --text-tertiary: #68666c;
+  --text-disabled: #444349;
+  --line-strong: #3f3e43;
+  --line-soft: #1b1a1f;
+  --tooltip-bg: #1b1a1f;
+  --canvas-rgb: 14, 13, 18;
+
+  --rs: 1;
+  --r-xs: calc(3px * var(--rs));
+  --r-sm: calc(4px * var(--rs));
+  --r-md: calc(6px * var(--rs));
+  --r-lg: calc(9px * var(--rs));
+
+  --e1: rgba(var(--ink-rgb), 0.04);
+  --e2: rgba(var(--ink-rgb), 0.07);
+  --e3: rgba(var(--ink-rgb), 0.1);
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-28: 28px;
+
+  --font-lead: "Inter Variable";
+  --font-code: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-ui: "Inter", system-ui, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB",
+    "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-quick: 140ms;
+  --t-state: 220ms;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[lang="ja"] {
+  --font-ui: "Inter", system-ui, "Segoe UI", "Yu Gothic UI", "Yu Gothic", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Meiryo", sans-serif;
+}
+
+:root[lang="zh-TW"] {
+  --font-ui: "Inter", system-ui, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC",
+    "Noto Sans TC", "Source Han Sans TC", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-lead), var(--font-ui);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color var(--t-state) var(--ease-out), border-color var(--t-state) var(--ease-out),
+    color var(--t-state) var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ZFontStudio",
+  "version": "0.1.0",
+  "identifier": "com.theholyonez.zfontstudio",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1440",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ZFontStudio",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 600,
+        "visible": false,
+        "decorations": false,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "TheHolyOneZ",
+    "copyright": "Copyright © 2026 TheHolyOneZ",
+    "category": "GraphicsAndDesign",
+    "homepage": "https://zsync.eu/zfontstudio/",
+    "shortDescription": "A free and open-source font editor for Linux, Windows and macOS.",
+    "longDescription": "ZFontStudio is a font and glyph editor for type designers and beginners. It opens UFO and designspace sources and converts TTF, OTF and WOFF fonts, edits outlines, spacing, kerning and OpenType features, checks and previews variable fonts, and exports TrueType, OpenType CFF and WOFF2 fonts, variable fonts and instances. Free software under GPL-3.0.",
+    "license": "GPL-3.0-only",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/zfontstudio.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/zfontstudio.desktop"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "zfontstudio"
+        ]
+      }
+    }
+  }
+}

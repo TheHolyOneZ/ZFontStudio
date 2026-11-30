@@ -1,0 +1,54 @@
+.zs-sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px;
+  overflow: visible;
+}
+
+.zs-sketch-frame {
+  fill: var(--panel-bg);
+  stroke: var(--line);
+}
+
+.zs-sketch-line {
+  stroke: var(--line);
+}
+
+.zs-sketch-soft {
+  fill: rgba(var(--ink-rgb), 0.1);
+}
+
+.zs-sketch-ink {
+  fill: rgba(var(--ink-rgb), 0.22);
+}
+
+.zs-sketch-accent {
+  fill: var(--accent);
+}
+
+.zs-sketch-ring {
+  fill: none;
+  stroke: rgba(var(--ink-rgb), 0.3);
+}
+
+.zs-sketch-glyph {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 1.4;
+}
+
+.zs-sketch-node {
+  fill: var(--panel-bg);
+  stroke: var(--text-primary);
+  stroke-width: 1;
+}
+
+.zs-sketch-node-accent {
+  fill: var(--accent);
+}
+
+.zs-sketch-handle {
+  stroke: var(--text-tertiary);
+  stroke-width: 0.8;
+}

@@ -1,0 +1,59 @@
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["TheHolyOneZ"]
+license = "GPL-3.0-only"
+homepage = "https://zsync.eu/zfontstudio/"
+repository = "https://github.com/TheHolyOneZ/ZFontStudio"
+
+[workspace.dependencies]
+zfontstudio-core = { path = "crates/zfontstudio-core" }
+zfontstudio-compile = { path = "crates/zfontstudio-compile" }
+zfontstudio-shape = { path = "crates/zfontstudio-shape" }
+norad = "0.19.2"
+fontc = { version = "2.0.1", default-features = false, features = ["rayon"] }
+harfrust = "0.15"
+skrifa = "0.49"
+read-fonts = "0.46"
+write-fonts = "0.55"
+kurbo = "0.13"
+linesweeper = "0.5"
+i_overlay = "9.2"
+plist = "1.4"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+unicode-normalization = "0.1"
+
+[package]
+name = "zfontstudio"
+description = "A free and open-source font editor for Linux, Windows and macOS"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+
+[lib]
+name = "zfontstudio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+zsync-font-bridge = { path = "crates/zsync-font-bridge" }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+dirs = "6"
+zfontstudio-core = { workspace = true }
+zfontstudio-compile = { workspace = true }

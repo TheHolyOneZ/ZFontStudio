@@ -1,0 +1,38 @@
+.br-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.br-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+}
+
+.br-dot[data-testing] {
+  background: var(--accent);
+}
+
+.br-end {
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.br-end:hover {
+  color: var(--accent);
+}
+
+.br-end:focus-visible {
+  outline: 1px solid var(--focus);
+}

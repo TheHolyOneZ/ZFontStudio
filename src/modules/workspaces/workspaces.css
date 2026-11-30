@@ -1,0 +1,88 @@
+.ws-host {
+  position: relative;
+  display: inline-flex;
+}
+
+.ws-open {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 2px;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+}
+
+.ws-open:hover,
+.ws-open[aria-expanded="true"] {
+  background: var(--e2);
+  color: var(--text-primary);
+}
+
+.ws {
+  position: absolute;
+  z-index: 60;
+  top: 30px;
+  right: 0;
+  display: grid;
+  width: 264px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--panel-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  -webkit-app-region: no-drag;
+}
+
+.ws-item {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-item:hover {
+  background: var(--e2);
+}
+
+.ws-row {
+  display: flex;
+  align-items: center;
+}
+
+.ws-delete {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+}
+
+.ws-delete:hover {
+  background: var(--e2);
+  color: var(--text-primary);
+}
+
+.ws-line {
+  height: 1px;
+  margin: 6px 0;
+  border: 0;
+  background: var(--line);
+}
+
+.ws-save {
+  display: flex;
+  gap: 6px;
+  padding: 2px;
+}
+
+.ws-save .zs-field-input {
+  flex: 1;
+  height: 30px;
+}

@@ -1,0 +1,241 @@
+.fc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.fc-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--toolbar-bg);
+}
+
+.fc-select {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.fc-state {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.fc-state-bad {
+  color: var(--error);
+}
+
+.fc-editor {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  --fc-font: var(--font-code);
+  --fc-size: 13px;
+  --fc-line: 20px;
+}
+
+.fc-gutter {
+  flex: none;
+  width: 48px;
+  padding: 12px 8px 12px 0;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  color: var(--text-tertiary);
+  font-family: var(--fc-font);
+  font-size: 11px;
+  line-height: var(--fc-line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.fc-code {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.fc-overlay,
+.fc-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  font-family: var(--fc-font);
+  font-size: var(--fc-size);
+  line-height: var(--fc-line);
+  white-space: pre;
+  tab-size: 4;
+  overflow: auto;
+}
+
+.fc-overlay {
+  color: var(--text-primary);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fc-input {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
+  resize: none;
+  outline: none;
+}
+
+.fc-input::selection {
+  background: rgba(var(--accent-rgb, 157, 143, 244), 0.3);
+}
+
+.fc-input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.fc-keyword {
+  color: var(--accent);
+}
+
+.fc-class {
+  color: var(--warning);
+}
+
+.fc-number {
+  color: var(--text-secondary);
+}
+
+.fc-string {
+  color: var(--success, var(--text-secondary));
+}
+
+.fc-comment {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.fc-punct {
+  color: var(--text-secondary);
+}
+
+.fc-error {
+  text-decoration: underline wavy var(--error);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.fc-warning {
+  text-decoration: underline wavy var(--warning);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+.fc-complete {
+  position: absolute;
+  z-index: 5;
+  min-width: 160px;
+  max-width: 320px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--panel-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  list-style: none;
+  font-family: var(--fc-font);
+  font-size: 12px;
+}
+
+.fc-complete li {
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-complete li[aria-selected="true"] {
+  background: var(--e2);
+}
+
+.fc-problems {
+  flex: none;
+  max-height: 160px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.fc-problem {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--warning);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: left;
+}
+
+.fc-problem-error {
+  color: var(--error);
+}
+
+.fc-problem:hover {
+  background: var(--e1);
+}
+
+.fc-problem:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.fc-where {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-generated {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.fc-generated summary {
+  padding: 8px 14px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  cursor: pointer;
+}
+
+.fc-generated summary:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.fc-static {
+  position: static;
+  padding-top: 0;
+  overflow: visible;
+}

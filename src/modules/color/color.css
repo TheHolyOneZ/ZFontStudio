@@ -1,0 +1,163 @@
+.co-panel {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+  overflow: auto;
+}
+
+.co-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.co-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.co-swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.co-swatch[aria-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.co-swatch:focus-visible,
+.co-icon:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.co-add {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.co-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.co-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.co-picker {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+}
+
+.co-alpha input {
+  width: 90px;
+  accent-color: var(--slider);
+}
+
+.co-value {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-panel .zs-button {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-12);
+}
+
+.co-field {
+  height: 26px;
+  min-width: 0;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.co-field:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+
+.co-layers {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.co-heading {
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+
+.co-hint {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.co-list {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+}
+
+.co-layer {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) repeat(3, 24px);
+  align-items: center;
+  gap: 4px;
+}
+
+.co-color {
+  border-left-width: 4px;
+}
+
+.co-missing {
+  border-color: var(--error);
+}
+
+.co-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.co-icon:hover:not(:disabled) {
+  border-color: var(--line);
+  color: var(--text-primary);
+}
+
+.co-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
