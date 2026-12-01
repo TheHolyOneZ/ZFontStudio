@@ -5967,7 +5967,7 @@ dependencies = [
 
 [[package]]
 name = "zfontstudio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirs 6.0.0",
  "serde",
@@ -5983,7 +5983,7 @@ dependencies = [
 
 [[package]]
 name = "zfontstudio-compile"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "brotli",
  "fea-rs",
@@ -6005,7 +6005,7 @@ dependencies = [
 
 [[package]]
 name = "zfontstudio-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "i_overlay",
  "kurbo",
@@ -6020,7 +6020,7 @@ dependencies = [
 
 [[package]]
 name = "zfontstudio-shape"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "harfrust",
  "norad",

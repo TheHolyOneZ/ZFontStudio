@@ -12,7 +12,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-9d8ff4?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.1.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
+[![Version](https://img.shields.io/badge/Version-0.1.1-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2b2933?style=flat-square)](#download)
 [![Languages](https://img.shields.io/badge/Languages-10-4b4570?style=flat-square)](#translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -41,7 +41,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 
 <br>
 
-> This is **version 0.1.0**, the first public release. Installers for Windows,
+> This is **version 0.1.1**. Installers for Windows,
 > macOS and Linux are on [zsync.eu/zfontstudio](https://zsync.eu/zfontstudio/#download)
 > and on the [releases page](https://github.com/TheHolyOneZ/ZFontStudio/releases).
 

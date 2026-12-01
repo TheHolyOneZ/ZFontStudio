@@ -4,6 +4,15 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-01
+
+### Fixed
+
+- **ZFontStudio opens on macOS.** In 0.1.0 it closed right after launch on
+  Macs: one of its small icons was saved with 16 bits per colour, and macOS
+  refused it as the window icon. All icons now use 8 bits per colour, and a
+  test keeps it that way. Reported by ryadhiprasetya. (#1)
+
 ## [0.1.0] — 2026-11-30
 
 The first public release. It opens UFO and designspace sources and
