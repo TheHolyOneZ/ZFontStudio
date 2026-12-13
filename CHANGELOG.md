@@ -4,6 +4,7 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+<<<<<<< HEAD
 ## [0.1.1] — 2026-12-13
 
 
@@ -14,6 +15,8 @@ All notable changes to ZFontStudio are documented here. The format follows
   in one step like the other 245 languages. The font view can also filter
   glyphs by the Malayalam script. The list grows to 246 languages.
 
+=======
+>>>>>>> ZFontStudio/working
 ## [0.1.1] — 2026-12-01
 
 ### Fixed

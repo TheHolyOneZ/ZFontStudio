@@ -29,7 +29,11 @@ export function languageChars(code: string): ReadonlySet<number> {
   return new Set(languageSets().find((l) => l.code === code)?.chars ?? []);
 }
 
+<<<<<<< HEAD
 export const SCRIPTS = ["Latn", "Grek", "Cyrl", "Armn", "Geor", "Hebr", "Arab", "Deva", "Mlym", "Thai", "Hang", "Hira", "Kana", "Hani"] as const;
+=======
+export const SCRIPTS = ["Latn", "Grek", "Cyrl", "Armn", "Geor", "Hebr", "Arab", "Deva", "Thai", "Hang", "Hira", "Kana", "Hani"] as const;
+>>>>>>> ZFontStudio/working
 export type Script = (typeof SCRIPTS)[number];
 
 const TESTS = SCRIPTS.map((s) => [s, new RegExp(`\\p{Script=${s}}`, "u")] as const);
