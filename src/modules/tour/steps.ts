@@ -9,7 +9,7 @@ export interface TourStep {
 export const STEPS: Readonly<Record<Mode, readonly TourStep[]>> = {
   designer: [
     { target: ".titlebar-views", title: "tour.views", body: "tour.viewsBody" },
-    { target: ".tool-rail", title: "tour.tools", body: "tour.toolsBody" },
+    { target: ".ge-tools", title: "tour.tools", body: "tour.toolsBody" },
     { target: ".panel-left", title: "tour.left", body: "tour.leftBody" },
     { target: ".panel-right", title: "tour.right", body: "tour.rightBody" },
     { target: ".status-bar", title: "tour.status", body: "tour.statusBody" },
@@ -19,7 +19,7 @@ export const STEPS: Readonly<Record<Mode, readonly TourStep[]>> = {
   beginner: [
     { target: ".panel-right", title: "tour.steps", body: "tour.stepsBody" },
     { target: ".titlebar-views", title: "tour.views", body: "tour.viewsBeginnerBody" },
-    { target: ".tool-rail", title: "tour.tools", body: "tour.toolsBeginnerBody" },
+    { target: ".ge-tools", title: "tour.tools", body: "tour.toolsBeginnerBody" },
     { target: ".titlebar-mode", title: "tour.mode", body: "tour.modeBeginnerBody" },
     { target: null, title: "tour.palette", body: "tour.paletteBody" },
   ],

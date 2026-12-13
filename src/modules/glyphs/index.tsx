@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { Anchor, MousePointer2, PenTool } from "lucide-react";
+import { useRef, useSyncExternalStore } from "react";
+import { Anchor, MousePointer2, PenTool, X } from "lucide-react";
 import {
   balanceCurves,
   cubicToQuadratic,
@@ -27,6 +27,7 @@ import { isLocked } from "./layers.ts";
 import { LayersPanel } from "./LayersPanel.tsx";
 import { editable, editOutline, listenForPaste, outlineCommands, outlineShortcuts, selectedContours } from "./outline.ts";
 import { useSetting } from "../../ui/hooks.ts";
+import { useIndicator } from "../../ui/motion.ts";
 import { TransformPanel } from "./Transform.tsx";
 import { GlyphEditor } from "./Editor.tsx";
 import { PreviewStrip } from "./PreviewStrip.tsx";
@@ -302,6 +303,71 @@ function ContextField({ api, side, label }: { api: StudioApi; side: keyof Contex
   );
 }
 
+function ClearContext({ api }: { api: StudioApi }) {
+  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
+  const saved = savedContext(api);
+  if (saved.before === "" && saved.after === "") return null;
+  const label = api.t("editor.clear");
+  return (
+    <button
+      type="button"
+      className="ge-clear"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        setContext(api, "before", "");
+        setContext(api, "after", "");
+      }}
+    >
+      <X size={12} aria-hidden="true" />
+    </button>
+  );
+}
+
+function ToolStrip({ api }: { api: StudioApi }) {
+  const tool = useSyncExternalStore(api.tool.subscribe, api.tool.get);
+  useSetting<string>(api, "core.mode");
+  const edgesOn = useSyncExternalStore(
+    api.settings.subscribe,
+    () =>
+      api.settings.get<boolean>("glyphs.nodes") ||
+      api.settings.get<boolean>("glyphs.handles") ||
+      api.settings.get<boolean>("glyphs.anchors"),
+  );
+  const rail = useRef<HTMLElement>(null);
+  const tools = api.tools();
+  useIndicator(rail, '.tool[data-tool][aria-pressed="true"]', `${tool}|${tools.length}`);
+  if (tools.length === 0) return null;
+  const edgeKeys = api.commands.shortcutLabel("glyphs.toggle-edges");
+  const edgeName = api.t(edgesOn ? "editor.hideEdges" : "editor.showEdges");
+  const edgeLabel = edgeKeys ? `${edgeName} (${edgeKeys})` : edgeName;
+  return (
+    <nav ref={rail} className="ge-tools" aria-label={api.t("shell.tools")}>
+      <span className="zs-indicator tool-indicator" aria-hidden="true" />
+      {tools.map((t) => {
+        const command = t.id.replace(".", ".tool-");
+        const keys = api.commands.isEnabled(command) ? api.commands.shortcutLabel(command) : null;
+        const label = keys ? `${api.t(t.title)} (${keys})` : api.t(t.title);
+        return (
+          <button key={t.id} data-tool="" className="tool" aria-pressed={t.id === tool} aria-label={label} title={label} onClick={() => api.tool.set(t.id)}>
+            <t.icon size={14} />
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className="tool tool-edges"
+        aria-pressed={!edgesOn}
+        aria-label={edgeLabel}
+        title={edgeLabel}
+        onClick={() => void api.commands.execute("glyphs.toggle-edges")}
+      >
+        <Anchor size={14} aria-hidden="true" />
+      </button>
+    </nav>
+  );
+}
+
 function GlyphView({ api }: SlotProps) {
   const ref = useSyncExternalStore(api.glyph.subscribe, api.glyph.get);
   useSyncExternalStore(api.document.subscribe, api.document.structure);
@@ -316,8 +382,12 @@ function GlyphView({ api }: SlotProps) {
         </div>
         {showPreview && <PreviewStrip api={api} />}
         <div className="ge-strip">
-          <ContextField api={api} side="before" label="editor.before" />
-          <ContextField api={api} side="after" label="editor.after" />
+          <div className="ge-strip-context">
+            <ContextField api={api} side="before" label="editor.before" />
+            <ContextField api={api} side="after" label="editor.after" />
+            <ClearContext api={api} />
+          </div>
+          <ToolStrip api={api} />
           {locked && <span className="ge-locked">{api.t("editor.locked")}</span>}
         </div>
       </div>
@@ -394,31 +464,6 @@ function GlyphStatus({ api }: SlotProps) {
       {issues > 0 && <span className="status-warn">{api.t("status.issues", { count: issues })}</span>}
       {session.cursor && <span className="status-coords">{api.t("status.cursor", { x: session.cursor[0], y: session.cursor[1] })}</span>}
     </>
-  );
-}
-
-function GlyphEdgesStatus({ api }: SlotProps) {
-  const session = sessionFor(api);
-  useSyncExternalStore(session.subscribe, session.version);
-  const edgesOn = useSyncExternalStore(
-    api.settings.subscribe,
-    () =>
-      api.settings.get<boolean>("glyphs.nodes") ||
-      api.settings.get<boolean>("glyphs.handles") ||
-      api.settings.get<boolean>("glyphs.anchors"),
-  );
-  if (session.mounted === 0) return null;
-  const label = api.commands.shortcutLabel("glyphs.toggle-edges");
-  return (
-    <button
-      type="button"
-      className={`status-anchor${edgesOn ? " is-on" : ""}`}
-      aria-pressed={edgesOn}
-      title={label ? `${api.t("command.toggleEdges")} (${label})` : api.t("command.toggleEdges")}
-      onClick={() => void api.commands.execute("glyphs.toggle-edges")}
-    >
-      <Anchor size={12} aria-hidden="true" />
-    </button>
   );
 }
 
@@ -560,7 +605,6 @@ const manifest: ModuleManifest = {
     ],
     status: [
       { id: "glyphs.status", align: "end", component: GlyphStatus },
-      { id: "glyphs.status-edges", align: "center", component: GlyphEdgesStatus },
     ],
   },
 };

@@ -342,7 +342,8 @@
 }
 
 .ge-strip {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 14px;
   height: 36px;
@@ -351,6 +352,52 @@
   background: var(--toolbar-bg);
   color: var(--text-secondary);
   font-size: var(--fs-12);
+}
+
+.ge-strip-context {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ge-tools {
+  grid-column: 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: center;
+}
+
+.ge-tools .tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+
+.ge-tools .tool:hover {
+  background: var(--e1);
+  color: var(--text-primary);
+}
+
+.ge-tools .tool[aria-pressed="true"] {
+  color: var(--text-primary);
+}
+
+.ge-tools .tool-indicator {
+  border-radius: 50%;
+  background: var(--e3);
+}
+
+.ge-tools .tool-edges[aria-pressed="true"] {
+  background: var(--e3);
+  color: var(--text-primary);
 }
 
 .ge-context {
@@ -364,8 +411,27 @@
   width: 140px;
 }
 
+.ge-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.ge-clear:hover {
+  background: var(--e1);
+  color: var(--text-primary);
+}
+
 .ge-locked {
-  margin-left: auto;
+  grid-column: 3;
+  justify-self: end;
   color: var(--warning);
 }
 
@@ -462,31 +528,4 @@
   color: var(--text-tertiary);
   font-size: var(--fs-11);
   font-weight: 500;
-}
-
-.status-anchor {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 20px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-
-.status-anchor:hover {
-  background: var(--e1);
-  color: var(--text-secondary);
-}
-
-.status-anchor.is-on {
-  color: var(--text-primary);
-}
-
-.status-anchor:focus-visible {
-  outline: 1px solid var(--focus);
-  outline-offset: -1px;
 }
