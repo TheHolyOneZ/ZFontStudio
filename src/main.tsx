@@ -93,4 +93,11 @@ async function boot() {
   else if (startup) await studio.api.project.openPath(startup);
 }
 
-void boot();
+void boot().catch((error) => {
+  console.error("boot failed", error);
+  try {
+    void getCurrentWindow().show();
+  } catch {
+    // not running inside Tauri (e.g. a plain browser)
+  }
+});

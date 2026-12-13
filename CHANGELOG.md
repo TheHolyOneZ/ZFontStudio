@@ -37,11 +37,26 @@ All notable changes to ZFontStudio are documented here. The format follows
   edges). With every decoration hidden the white outline stroke is
   hidden too, leaving just the clean filled glyph.
 
+- **Per-font before/after text.** Each open font now remembers its own
+  Before/After context text: typing in one font no longer changes what the
+  other fonts show, and the text is stored per project and survives
+  restarts. The fields start blank, and canvas neighbours, the preview
+  strip and snap targets appear only for text actually typed.
+
 - **View shortcuts.** Ctrl + F switches to the font view, Ctrl + G to the
   glyph view, Ctrl + T to the text view, Ctrl + I to the info panel and
   Ctrl + C to the checks report (on the Mac ⌃I and ⌃C; on Windows and
   Linux Ctrl + C stays the copy chord, so checks keep Ctrl + 5 there).
   The existing number shortcuts (Ctrl + 1 … Ctrl + 5) still work.
+
+### Fixed
+
+- **Startup failures no longer hang silently.** A frontend error during boot
+  used to leave the app as an invisible, stuck process, because the window
+  only appears once boot finishes. Boot now catches its own errors, logs
+  them to the console and shows the window anyway. This also fixes the
+  per-font before/after setting, whose id broke the registry's id rules and
+  aborted boot before the window could be shown.
 
 ## [0.1.1] — 2026-12-13
 

@@ -21,6 +21,7 @@ import {
 } from "../../core/api.ts";
 import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, selectAll } from "./geometry.ts";
 import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
+import { savedContext, setContext, type ContextText } from "./context.ts";
 import { ComponentDialog, canMakeComponent, askComponentName } from "./MakeComponent.tsx";
 import { isLocked } from "./layers.ts";
 import { LayersPanel } from "./LayersPanel.tsx";
@@ -285,12 +286,18 @@ const nudgeShortcuts: ShortcutContribution[] = DIRECTIONS.flatMap(([dir, , , key
   }),
 );
 
-function ContextField({ api, setting, label }: { api: StudioApi; setting: string; label: TKey }) {
-  const value = useSetting<string>(api, setting);
+function ContextField({ api, side, label }: { api: StudioApi; side: keyof ContextText; label: TKey }) {
+  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
+  const saved = savedContext(api);
   return (
     <label className="ge-context">
       <span>{api.t(label)}</span>
-      <input className="zs-field-input" spellCheck={false} value={value} onChange={(e) => api.settings.set(setting, e.target.value)} />
+      <input
+        className="zs-field-input"
+        spellCheck={false}
+        value={side === "before" ? saved.before : saved.after}
+        onChange={(e) => setContext(api, side, e.target.value)}
+      />
     </label>
   );
 }
@@ -309,8 +316,8 @@ function GlyphView({ api }: SlotProps) {
         </div>
         {showPreview && <PreviewStrip api={api} />}
         <div className="ge-strip">
-          <ContextField api={api} setting="glyphs.before" label="editor.before" />
-          <ContextField api={api} setting="glyphs.after" label="editor.after" />
+          <ContextField api={api} side="before" label="editor.before" />
+          <ContextField api={api} side="after" label="editor.after" />
           {locked && <span className="ge-locked">{api.t("editor.locked")}</span>}
         </div>
       </div>
@@ -444,8 +451,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.guide-letter", title: "setting.guideLetter", type: "boolean", default: true },
       { id: "glyphs.preview-strip", title: "setting.previewStrip", type: "boolean", default: true },
       { id: "glyphs.preview", title: "command.togglePreview", type: "boolean", default: false, internal: true, session: true },
-      { id: "glyphs.before", title: "editor.before", type: "string", default: "", internal: true },
-      { id: "glyphs.after", title: "editor.after", type: "string", default: "", internal: true },
+      { id: "glyphs.context-map", title: "editor.before", type: "string", default: "", internal: true },
       { id: "glyphs.snap", title: "setting.snap", type: "boolean", default: true },
       { id: "glyphs.background", title: "setting.background", type: "boolean", default: true },
       { id: "glyphs.tunni", title: "setting.tunni", type: "boolean", default: false },
