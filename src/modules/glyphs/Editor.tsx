@@ -24,8 +24,10 @@ import {
   type SnapTargets,
   type StudioApi,
   type TunniLine,
+  dashedLib,
 } from "../../core/api.ts";
 import { drawGuides, drawSnapLines, drawTunni, fontGuides, guidesValue, movedGuide, nearestGuide, snapTargets } from "./extras.ts";
+import { writeFontGuides } from "./index.tsx";
 import { issuesOf } from "./checks.ts";
 import {
   alignedWith,
@@ -56,6 +58,7 @@ import {
 import { neighboursOf, savedContext, zonesOf } from "./context.ts";
 import { isLocked, layersOf, masksOf } from "./layers.ts";
 import { toggleSmoothSelection } from "./outline.ts";
+import { drawRulers, RULER_PX, rulerHit } from "./rulers.ts";
 import { componentPath, componentsPath, GlyphCanvas, glyphFull, readTheme, type Lookup, type Scene, type Theme } from "./renderer.ts";
 import { currentGlyph, glyphKey, PEN_TOOL, sessionFor, type EditorSession } from "./session.ts";
 import { fit, pan, toFont, toScreen, union, zoomAt, type Box, type Viewport } from "./view.ts";
@@ -67,6 +70,7 @@ type Interaction =
   | { kind: "marquee"; start: [number, number]; now: [number, number]; base: Set<string>; boxes: (FontBox | null)[] }
   | { kind: "pen"; gesture: Gesture; screen: [number, number]; glyph: GlyphRecord; pen: PenState; dragging: boolean }
   | { kind: "guide"; scope: "glyph" | "font"; index: number; origin: [number, number]; screen: [number, number]; list: readonly Guideline[]; gesture: Gesture | null }
+  | { kind: "ruler"; axis: "x" | "y"; guide: { x?: number; y?: number; angle?: number } }
   | { kind: "tunni"; line: TunniLine; original: GlyphRecord; gesture: Gesture | null }
   | { kind: "tool"; handlers: CanvasToolHandlers; ctx: CanvasToolContext };
 
@@ -195,6 +199,7 @@ export function GlyphEditor({ api }: SlotProps) {
     return {
       glyph: g,
       metrics: api.glyphs.metrics(ref.source),
+      labelInset: api.settings.get<boolean>("glyphs.rulers") !== false ? RULER_PX : 0,
       components: componentsPath(g, lookup),
       fill: api.settings.get<boolean>("glyphs.fill"),
       masks: masksOf(api).map((m) => glyphFull(m, lookup)),
@@ -245,13 +250,18 @@ export function GlyphEditor({ api }: SlotProps) {
       canvas.drawBase(sc, v, theme, live);
       const bctx = canvas.base.getContext("2d")!;
       bctx.setTransform(canvas.dpr, 0, 0, canvas.dpr, 0, 0);
-      const active = session.guide;
-      if (!sc.preview) drawGuides(bctx, v, sc.glyph.guidelines, fontGuides(api, ref.source), theme, canvas.width, canvas.height, active);
+      if (!sc.preview && api.settings.get<boolean>("glyphs.guides") !== false) drawGuides(bctx, v, sc.glyph.guidelines, fontGuides(api, ref.source), theme, canvas.width, canvas.height, null);
+      if (it.kind === "ruler") drawGuides(bctx, v, [it.guide], [], theme, canvas.width, canvas.height, null);
     }
     if (sc.preview) {
       const top = canvas.overlay.getContext("2d")!;
       top.setTransform(1, 0, 0, 1, 0, 0);
       top.clearRect(0, 0, canvas.overlay.width, canvas.overlay.height);
+      if (api.settings.get<boolean>("glyphs.rulers") !== false) {
+        top.setTransform(canvas.dpr, 0, 0, canvas.dpr, 0, 0);
+        drawRulers(top, v, session.size[0], session.size[1], session.cursor, theme);
+        top.setTransform(1, 0, 0, 1, 0, 0);
+      }
     } else if (f.overlay || f.base) {
       const pen = session.pen;
       const penContour = pen ? sc.glyph.contours[pen.contour] : undefined;
@@ -279,6 +289,7 @@ export function GlyphEditor({ api }: SlotProps) {
         const view = v;
         custom.draw(octx, { scale: view.scale, width: canvas.width, height: canvas.height, accent: theme.accent, ink: theme.ink, font: theme.font, glyph: sc.glyph, toScreen: (x, y) => toScreen(view, x, y) });
       }
+      if (api.settings.get<boolean>("glyphs.rulers") !== false) drawRulers(octx, v, session.size[0], session.size[1], session.cursor, theme);
       octx.restore();
     }
     f.back = f.fill = f.base = f.overlay = false;
@@ -497,6 +508,15 @@ export function GlyphEditor({ api }: SlotProps) {
       host.dataset.panning = "true";
       return;
     }
+    if (e.button === 0 && api.settings.get<boolean>("glyphs.rulers") !== false) {
+      const strip = rulerHit(s[0], s[1]);
+      if (strip) {
+        const [rx, ry] = toFont(v, s[0], s[1]);
+        interaction.current = { kind: "ruler", axis: strip, guide: strip === "x" ? { y: ry } : { x: rx } };
+        request("all");
+        return;
+      }
+    }
     if (e.button === 2 && session.pen) {
       e.preventDefault();
       penRightClick.current = true;
@@ -692,10 +712,15 @@ export function GlyphEditor({ api }: SlotProps) {
     const s = local(e);
     const [fx, fy] = toFont(v, s[0], s[1]);
     session.cursor = [Math.round(fx), Math.round(fy)];
+    if (interaction.current.kind === "idle" && api.settings.get<boolean>("glyphs.rulers") !== false) request("overlay");
     const it = interaction.current;
     if (it.kind === "pan") {
       session.view = pan(v, s[0] - it.last[0], s[1] - it.last[1]);
       it.last = s;
+      request("all");
+    } else if (it.kind === "ruler") {
+      const [rx, ry] = toFont(v, s[0], s[1]);
+      it.guide = it.axis === "x" ? { y: ry } : { x: rx };
       request("all");
     } else if (it.kind === "drag") {
       if (!it.gesture && Math.hypot(s[0] - it.screen[0], s[1] - it.screen[1]) < 3) return;
@@ -761,6 +786,56 @@ export function GlyphEditor({ api }: SlotProps) {
     session.notify();
   }
 
+  function toggleGuideDash(scope: "glyph" | "font", index: number) {
+    const ref = api.glyph.get();
+    if (!ref) return;
+    const k = glyphKey(api);
+    const ik = api.keys.info(ref.source);
+    api.transact({ key: "edit.toggleGuideDash" }, (tx) => {
+      if (scope === "glyph") {
+        if (!k) return;
+        const g = tx.get<GlyphRecord>(k);
+        if (!g) return;
+        const list = g.guidelines.map((gd, i) => (i === index ? { ...gd, dashed: !gd.dashed } : gd));
+        tx.set(k, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
+      } else {
+        const info = tx.get<InfoRecord>(ik) ?? { kind: "info", fields: {} };
+        const list = fontGuides(api, ref.source).map((gd, i) => (i === index ? { ...gd, dashed: !gd.dashed } : gd));
+        const fields = { ...info.fields };
+        if (list.length === 0) delete fields.guidelines;
+        else fields.guidelines = guidesValue(list);
+        tx.set(ik, { ...info, fields });
+      }
+    });
+  }
+
+  function deleteGuideDrag(it: Extract<Interaction, { kind: "guide" }>) {
+    const ref = api.glyph.get();
+    const k = glyphKey(api);
+    if (!ref || !k || !it.gesture) return;
+    const list = it.list.filter((_, i) => i !== it.index);
+    ownChange.current = true;
+    try {
+      it.gesture.update((tx) => {
+        if (it.scope === "glyph") {
+          const g = tx.get<GlyphRecord>(k);
+          if (g) tx.set(k, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
+        } else {
+          const ik = api.keys.info(ref.source);
+          const info = tx.get<InfoRecord>(ik) ?? { kind: "info", fields: {} };
+          const fields = { ...info.fields };
+          if (list.length === 0) delete fields.guidelines;
+          else fields.guidelines = guidesValue(list);
+          tx.set(ik, { ...info, fields });
+        }
+      });
+      it.gesture.commit();
+    } finally {
+      ownChange.current = false;
+    }
+    session.guide = null;
+  }
+
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     const host = hostRef.current!;
     if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
@@ -769,7 +844,23 @@ export function GlyphEditor({ api }: SlotProps) {
     delete host.dataset.panning;
     if (it.kind === "drag" && it.gesture) it.gesture.commit();
     if (it.kind === "pen") it.gesture.commit();
-    if ((it.kind === "guide" || it.kind === "tunni") && it.gesture) it.gesture.commit();
+    if (it.kind === "guide" && it.gesture) {
+      const s2 = local(e);
+      if (s2[0] < RULER_PX || s2[1] < RULER_PX) deleteGuideDrag(it);
+      else it.gesture.commit();
+    }
+    if (it.kind === "tunni" && it.gesture) it.gesture.commit();
+    if (it.kind === "ruler") {
+      const s2 = local(e);
+      const gk = glyphKey(api);
+      const gr = currentGlyph(api);
+      if (gk && gr && !rulerHit(s2[0], s2[1])) {
+        api.transact({ key: "edit.addGuide" }, (tx) => tx.set(gk, { ...gr, guidelines: [...gr.guidelines, it.guide] }));
+        session.guide = { scope: "glyph", index: gr.guidelines.length };
+        session.notify();
+      }
+      request("all");
+    }
     if (it.kind === "tool") {
       const v = session.view;
       if (v) {
@@ -855,7 +946,109 @@ export function GlyphEditor({ api }: SlotProps) {
       onContextMenu={(e) => {
         const handled = penRightClick.current;
         penRightClick.current = false;
-        if (handled || session.pen) e.preventDefault();
+        if (handled || session.pen) {
+          e.preventDefault();
+          return;
+        }
+        const g = currentGlyph(api);
+        const ref = api.glyph.get();
+        const view = session.view;
+        if (!g || !ref || !view) return;
+        const s = local(e as unknown as React.PointerEvent<HTMLDivElement>);
+        const [fx, fy] = toFont(view, s[0], s[1]);
+        const tol = HIT_PX / view.scale;
+        const font = fontGuides(api, ref.source);
+        const gi = nearestGuide(g.guidelines, fx, fy, tol);
+        const fi = gi === null ? nearestGuide(font, fx, fy, tol) : null;
+        if (gi === null && fi === null) return;
+        e.preventDefault();
+        const scope: "glyph" | "font" = gi !== null ? "glyph" : "font";
+        const index = (gi ?? fi)!;
+        const key = glyphKey(api);
+        document.querySelectorAll("[data-guide-menu]").forEach((n) => n.remove());
+        const menu = document.createElement("div");
+        menu.setAttribute("data-guide-menu", "1");
+        menu.style.cssText =
+          "position:fixed;z-index:1000;min-width:180px;background:#1b1b1f;border:1px solid #3a3a42;border-radius:6px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.5);font:12px system-ui;color:#d6d6de;";
+        const detach = () => {
+          document.removeEventListener("pointerdown", close, true);
+          document.removeEventListener("keydown", close, true);
+        };
+        const close = (ev: Event) => {
+          if (ev.type === "keydown") {
+            menu.remove();
+            detach();
+            return;
+          }
+          if (!menu.contains((ev as PointerEvent).target as Node)) {
+            menu.remove();
+            detach();
+          }
+        };
+        const mk = (label: string, fn: () => void) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.style.cssText =
+            "display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 10px;border-radius:4px;cursor:pointer;font:inherit;";
+          b.onmouseenter = () => {
+            b.style.background = "#2e2e36";
+          };
+          b.onmouseleave = () => {
+            b.style.background = "none";
+          };
+          b.onclick = () => {
+            menu.remove();
+            detach();
+            fn();
+          };
+          menu.appendChild(b);
+        };
+        mk(api.t("edit.deleteGuide"), () => {
+          api.transact({ key: "edit.deleteGuide" }, (tx) => {
+            if (scope === "glyph" && key) {
+              const list = g.guidelines.filter((_, i) => i !== index);
+              tx.set(key, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
+            } else {
+              writeFontGuides(api, tx, ref.source, fontGuides(api, ref.source).filter((_, i) => i !== index));
+            }
+          });
+          session.guide = null;
+          session.notify();
+          request("all");
+        });
+        mk(api.t("edit.clearGuides"), () => {
+          if (!g.guidelines.length && !fontGuides(api, ref.source).length) return;
+          api.transact({ key: "edit.clearGuides" }, (tx) => {
+            if (key) tx.set(key, { ...g, guidelines: [], lib: dashedLib([], g.lib) });
+            writeFontGuides(api, tx, ref.source, []);
+          });
+          session.guide = null;
+          session.notify();
+          request("all");
+        });
+        document.body.appendChild(menu);
+        menu.style.left = Math.min(e.clientX, window.innerWidth - 190) + "px";
+        menu.style.top = Math.min(e.clientY, window.innerHeight - 90) + "px";
+        window.setTimeout(() => {
+          document.addEventListener("pointerdown", close, true);
+          document.addEventListener("keydown", close, true);
+        }, 0);
+      }}
+      onDoubleClick={(e) => {
+        if (!e.altKey) return;
+        const g = currentGlyph(api);
+        const ref = api.glyph.get();
+        const view = session.view;
+        if (!g || !ref || !view) return;
+        const s = local(e as unknown as React.PointerEvent<HTMLDivElement>);
+        const [fx, fy] = toFont(view, s[0], s[1]);
+        const tol = HIT_PX / view.scale;
+        const font = fontGuides(api, ref.source);
+        const gi = nearestGuide(g.guidelines, fx, fy, tol);
+        const fi = gi === null ? nearestGuide(font, fx, fy, tol) : null;
+        if (gi === null && fi === null) return;
+        toggleGuideDash(gi !== null ? "glyph" : "font", gi ?? fi!);
+        request("all");
       }}
       onPointerLeave={() => {
         session.cursor = null;

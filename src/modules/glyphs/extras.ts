@@ -27,7 +27,8 @@ export function fontGuides(api: StudioApi, source: string): Guideline[] {
     const name = g.v.name?.t === "string" ? g.v.name.v : undefined;
     const color = g.v.color?.t === "string" ? g.v.color.v : undefined;
     const identifier = g.v.identifier?.t === "string" ? g.v.identifier.v : undefined;
-    const out: { x?: number; y?: number; angle?: number; name?: string; color?: string; identifier?: string } = {};
+    const dashed = g.v.dashed?.t === "bool" && g.v.dashed.v;
+    const out: { x?: number; y?: number; angle?: number; name?: string; color?: string; identifier?: string; dashed?: boolean } = {};
     const x = num(g.v.x);
     const y = num(g.v.y);
     const angle = num(g.v.angle);
@@ -37,6 +38,7 @@ export function fontGuides(api: StudioApi, source: string): Guideline[] {
     if (name !== undefined) out.name = name;
     if (color !== undefined) out.color = color;
     if (identifier !== undefined) out.identifier = identifier;
+    if (dashed) out.dashed = true;
     return [out];
   });
 }
@@ -54,6 +56,7 @@ export function guidesValue(guides: readonly Guideline[]): PlistValue {
       if (g.name !== undefined) d.name = { t: "string", v: g.name };
       if (g.color !== undefined) d.color = { t: "string", v: g.color };
       if (g.identifier !== undefined) d.identifier = { t: "string", v: g.identifier };
+      if (g.dashed) d.dashed = { t: "bool", v: true };
       return { t: "dict", v: d };
     }),
   };
@@ -118,9 +121,11 @@ export function drawGuides(ctx: CanvasRenderingContext2D, v: Viewport, glyphGuid
     ctx.strokeStyle = color;
     ctx.globalAlpha = on ? 1 : 0.55;
     ctx.lineWidth = on ? 1.5 : 1;
+    ctx.setLineDash(g.dashed ? [7, 4] : []);
     ctx.beginPath();
     infinite(ctx, v, lineOf(g), width, height);
     ctx.stroke();
+    ctx.setLineDash([]);
     if (g.name) {
       const l = lineOf(g);
       const [sx, sy] = toScreen(v, l.x, l.y);

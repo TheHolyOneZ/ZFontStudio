@@ -1,4 +1,5 @@
 import { keys, type AxisRecord, type DocRecord, type GlyphRecord, type InstanceRecord, type MasterRecord, type PlistDict, type ProjectRecord, type ProjectWarning, type RuleRecord } from "./model.ts";
+import { applyDashed } from "./guidedash.ts";
 
 export interface LayerSnapshot {
   readonly name: string;
@@ -60,7 +61,7 @@ export function* snapshotRecords(snap: ProjectSnapshot): Generator<readonly [str
         ? { kind: "layer", name: layer.name, isDefault: layer.isDefault, lib: layer.lib }
         : { kind: "layer", name: layer.name, isDefault: layer.isDefault, color: layer.color, lib: layer.lib };
       yield [keys.layer(s.id, layer.name), layerRecord];
-      for (const g of layer.glyphs) yield [keys.glyph(s.id, layer.name, g.name), { ...g, kind: "glyph" }];
+      for (const g of layer.glyphs) yield [keys.glyph(s.id, layer.name, g.name), { ...g, kind: "glyph", guidelines: applyDashed(g.guidelines, g.lib) }];
     }
   }
 }

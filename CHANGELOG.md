@@ -8,6 +8,8 @@ All notable changes to ZFontStudio are documented here. The format follows
 
 ### Added
 
+- Glyph editor rulers: top and left strips with font-unit ticks and a live cursor marker; drag from a ruler to drop a new guide on the glyph. New commands "Show or hide rulers" and "Show or hide guides".
+
 - **Document tabs.** Several fonts can be open at once, each in its own tab
   under the titlebar with its name, an unsaved-changes dot and a close
   button. Opening a font no longer replaces the current one: the previous
