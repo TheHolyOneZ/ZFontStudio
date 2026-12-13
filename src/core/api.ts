@@ -77,6 +77,7 @@ export type {
 } from "./document/model.ts";
 export type { Gesture, Label, TxWriter } from "./document/history.ts";
 export { createSignal } from "./events.ts";
+export { applyDashed, dashedIndices, dashedLib, DASHED_LIB_KEY } from "./document/guidedash.ts";
 export { openTarget } from "./files.ts";
 export type { OpenTarget } from "./files.ts";
 export {

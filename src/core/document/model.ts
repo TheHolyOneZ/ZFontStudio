@@ -49,6 +49,8 @@ export interface Guideline {
   readonly name?: string;
   readonly color?: string;
   readonly identifier?: string;
+  /** Drawn as a dashed line instead of solid; toggled with Alt+double-click in the glyph editor. */
+  readonly dashed?: boolean;
 }
 
 export interface GlyphImage {

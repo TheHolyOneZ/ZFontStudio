@@ -104,6 +104,7 @@ export interface Scene {
   readonly preview: boolean;
   readonly reference: string | null;
   readonly labels: MetricLabels | null;
+  readonly labelInset?: number;
 }
 
 export interface MetricLabels {
@@ -395,7 +396,7 @@ function drawMetrics(ctx: CanvasRenderingContext2D, scene: Scene, v: Viewport, t
     for (const [y, , label] of [...lines].sort((a, b) => b[0] - a[0])) {
       const sy = Math.round(toScreen(v, 0, y)[1]);
       if (!label || sy - last < 14) continue;
-      ctx.fillText(`${label} ${Math.round(y)}`, 8, sy - 3);
+      ctx.fillText(`${label} ${Math.round(y)}`, (scene.labelInset ?? 0) + 8, sy - 3);
       last = sy;
     }
   }

@@ -18,6 +18,7 @@ import {
   type ShortcutContribution,
   type SlotProps,
   type StudioApi,
+  dashedLib,
 } from "../../core/api.ts";
 import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, selectAll } from "./geometry.ts";
 import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
@@ -91,7 +92,7 @@ function addGuide(api: StudioApi, vertical: boolean) {
   s.notify();
 }
 
-function writeFontGuides(api: StudioApi, tx: TxWriter, source: string, list: readonly Guideline[]) {
+export function writeFontGuides(api: StudioApi, tx: TxWriter, source: string, list: readonly Guideline[]) {
   const ik = api.keys.info(source);
   const info = tx.get<InfoRecord>(ik) ?? { kind: "info", fields: {} };
   const fields = { ...info.fields };
@@ -108,8 +109,10 @@ function deleteGuide(api: StudioApi): boolean {
   if (!s.guide || !key || !g || !ref) return false;
   const { scope, index } = s.guide;
   api.transact({ key: "edit.deleteGuide" }, (tx) => {
-    if (scope === "glyph") tx.set(key, { ...g, guidelines: g.guidelines.filter((_, i) => i !== index) });
-    else writeFontGuides(api, tx, ref.source, fontGuides(api, ref.source).filter((_, i) => i !== index));
+    if (scope === "glyph") {
+      const list = g.guidelines.filter((_, i) => i !== index);
+      tx.set(key, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
+    } else writeFontGuides(api, tx, ref.source, fontGuides(api, ref.source).filter((_, i) => i !== index));
   });
   s.guide = null;
   s.notify();
@@ -127,7 +130,8 @@ function moveGuideScope(api: StudioApi) {
     const guide = g.guidelines[s.guide.index];
     if (!guide) return;
     api.transact({ key: "edit.guideGlobal" }, (tx) => {
-      tx.set(key, { ...g, guidelines: g.guidelines.filter((_, i) => i !== s.guide!.index) });
+      const list = g.guidelines.filter((_, i) => i !== s.guide!.index);
+      tx.set(key, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
       writeFontGuides(api, tx, ref.source, [...font, guide]);
     });
     s.guide = { scope: "font", index: font.length };
@@ -136,7 +140,8 @@ function moveGuideScope(api: StudioApi) {
     if (!guide) return;
     api.transact({ key: "edit.guideLocal" }, (tx) => {
       writeFontGuides(api, tx, ref.source, font.filter((_, i) => i !== s.guide!.index));
-      tx.set(key, { ...g, guidelines: [...g.guidelines, guide] });
+      const list = [...g.guidelines, guide];
+      tx.set(key, { ...g, guidelines: list, lib: dashedLib(list, g.lib) });
     });
     s.guide = { scope: "glyph", index: g.guidelines.length };
   }
@@ -242,6 +247,8 @@ const layerCommands: CommandContribution[] = [
   { id: "glyphs.toggle-tunni", title: "command.toggleTunni", run: toggle("glyphs.tunni") },
   { id: "glyphs.add-guide", title: "command.addGuide", enabled: editorActive, run: (api) => addGuide(api, false) },
   { id: "glyphs.add-vertical-guide", title: "command.addVerticalGuide", enabled: editorActive, run: (api) => addGuide(api, true) },
+  { id: "glyphs.toggle-rulers", title: "command.toggleRulers", run: (api) => { api.settings.set("glyphs.rulers", api.settings.get<boolean>("glyphs.rulers") === false); } },
+  { id: "glyphs.toggle-guides", title: "command.toggleGuides", run: (api) => { api.settings.set("glyphs.guides", api.settings.get<boolean>("glyphs.guides") === false); } },
   { id: "glyphs.guide-global", title: "command.guideGlobal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "glyph", run: moveGuideScope },
   { id: "glyphs.guide-local", title: "command.guideLocal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "font", run: moveGuideScope },
   { id: "glyphs.balance", title: "command.balance", enabled: (api) => hasCurves(api, "curve"), run: (api) => editOutline(api, "edit.balance", (g) => balanceCurves(g, selectedContours(api))) },
@@ -501,6 +508,8 @@ const manifest: ModuleManifest = {
       { id: "glyphs.background", title: "setting.background", type: "boolean", default: true },
       { id: "glyphs.tunni", title: "setting.tunni", type: "boolean", default: false },
       { id: "glyphs.quadratic", title: "setting.quadratic", type: "boolean", default: false },
+      { id: "glyphs.rulers", title: "setting.rulers", type: "boolean", default: true },
+      { id: "glyphs.guides", title: "setting.guides", type: "boolean", default: true },
     ],
     commands: [
       { id: "glyphs.edit", title: "command.editGlyph", enabled: hasProject, run: (api, args) => openPreferred(api, args) },
@@ -602,6 +611,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.zoom-in.shift-plus", command: "glyphs.zoom-in", keys: "Mod+Shift+Plus" },
       { id: "glyphs.zoom-out.keys", command: "glyphs.zoom-out", keys: "Mod+Minus" },
       { id: "glyphs.toggle-fill.keys", command: "glyphs.toggle-fill", keys: "Mod+Shift+F" },
+      { id: "glyphs.toggle-rulers.ctrl-r", command: "glyphs.toggle-rulers", keys: "Ctrl+R" },
     ],
     status: [
       { id: "glyphs.status", align: "end", component: GlyphStatus },
