@@ -143,6 +143,7 @@ export const LANGUAGE_DATA: readonly PackedLanguage[] = [
   ["mi", true, "ĀāĒēĪīŌōŪū", "BCDFJLQSVXYZbcdfjlqsvxyz"],
   ["mic", true, "ÁÉÓÚáéóúƗɨʼ", "BCDFGHRVXZbcdfghrvxz"],
   ["mk", false, "ЃЅЈЉЊЌЏАБВГДЕЖЗИКЛМНОПРСТУФХЦЧШабвгдежзиклмнопрстуфхцчшѓѕјљњќџ", ""],
+  ["ml", false, "അആഇഈഉഊഋഎഏഐഒഓഔകഖഗഘങചഛജഝഞടഠഡഢണതഥദധനഩപഫബഭമയരറലളഴവശഷസഹ", ""],
   ["mn", false, "ЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяёҮүӨө", ""],
   ["moh", false, ":AEHIKNORSTWYaehiknorstwyÀÁÈÉÌÍÒÓàáèéìíòóʼ", ""],
   ["ms", true, "", ""],

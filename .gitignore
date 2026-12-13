@@ -9,6 +9,7 @@ dist-ssr/
 
 # Rust / Tauri
 src-tauri/target/
+src-tauri/gen/
 **/*.rs.bk
 
 # Vite / TypeScript caches
@@ -54,3 +55,7 @@ desktop.ini
 *.msi.zip
 *.zip
 *.AppImage.tar.bz2
+
+# Tooling (unsloth studio environments and attachments)
+.unsloth-packages/
+.unsloth_attachments/
