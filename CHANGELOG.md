@@ -4,6 +4,16 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-13
+
+
+### Added
+
+- **Malayalam.** The Languages panel now covers Malayalam: the 90 characters
+  its letters, vowel signs, chillu letters and digits need, checked and added
+  in one step like the other 245 languages. The font view can also filter
+  glyphs by the Malayalam script. The list grows to 246 languages.
+
 ## [0.1.1] — 2026-12-01
 
 ### Fixed

@@ -87,7 +87,7 @@ Both share the same themes and the same lavender accent.
 - The font view shows every glyph in a virtualized grid, so even families with
   thousands of glyphs scroll smoothly.
 - Filters by category, script and colour mark, plus saved filters of your own.
-- The Languages panel knows which letters 245 languages need, shows how
+- The Languages panel knows which letters 246 languages need, shows how
   complete each one is, and adds the missing glyphs in one step.
 - Glyph set tools: add, rename, duplicate and delete glyphs.
 
