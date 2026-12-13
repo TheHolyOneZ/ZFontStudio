@@ -463,3 +463,30 @@
   font-size: var(--fs-11);
   font-weight: 500;
 }
+
+.status-anchor {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.status-anchor:hover {
+  background: var(--e1);
+  color: var(--text-secondary);
+}
+
+.status-anchor.is-on {
+  color: var(--text-primary);
+}
+
+.status-anchor:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}

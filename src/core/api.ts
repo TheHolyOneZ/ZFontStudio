@@ -392,7 +392,8 @@ export interface ProjectBackend {
 }
 
 export interface StudioEvents {
-  "project:opened": ProjectRecord;
+  "project:opened": ProjectRecord | undefined;
+  "project:tabsChanged": null;
   "project:failed": ProjectFailure;
   "project:saved": SaveSummary;
   "project:saveFailed": SaveFailure;
@@ -467,6 +468,28 @@ export interface ExportAccess {
   version(): number;
 }
 
+export interface DocTab {
+  readonly id: string;
+  readonly path: string;
+  readonly name: string;
+  readonly dirty: number;
+}
+
+interface DocSession {
+  readonly id: string;
+  readonly path: string;
+  name: string;
+  records: readonly (readonly [string, DocRecord])[];
+  saved: Map<string, DocRecord>;
+  dirtyKeys: string[];
+  readonly history: History;
+  glyph: GlyphRef | null;
+  selection: readonly string[];
+  master: string | null;
+  view: string | null;
+  recovered: RecoveryPayload | null;
+}
+
 export interface ProjectAccess {
   create(plan: NewFontPlan): Promise<boolean>;
   canCreate(): boolean;
@@ -483,6 +506,10 @@ export interface ProjectAccess {
   discardRecovery(): Promise<void>;
   backups(): Promise<readonly BackupSet[]>;
   restoreBackup(id: string): Promise<boolean>;
+  tabs(): readonly DocTab[];
+  activeTab(): string | null;
+  activateTab(id: string): void;
+  closeTab(id: string): Promise<boolean>;
 }
 
 export interface BackupSet {
@@ -833,6 +860,7 @@ export function createStudio(options: StudioOptions): Studio {
   const master = observable<string | null>(null);
   const glyphSelection = observable<readonly string[]>([]);
   glyph.subscribe(() => {
+    if (switching) return;
     const ref = glyph.get();
     if (ref && ref.source !== master.get()) master.set(ref.source);
     if (ref && !glyphSelection.get().includes(ref.glyph)) glyphSelection.set([ref.glyph]);
@@ -842,6 +870,104 @@ export function createStudio(options: StudioOptions): Studio {
   const projectPath = () => store.get<ProjectRecord>(keys.project())?.path;
 
   let opening = false;
+  let switching = false;
+  const sessions: DocSession[] = [];
+  let activeSession: DocSession | null = null;
+  let activeHistory: History = history;
+  let sessionSeq = 0;
+
+  function parkActive() {
+    const s = activeSession;
+    if (!s) return;
+    if (recoveryTimer !== null) {
+      clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+    }
+    const cap = dirty.capture();
+    s.records = store.list("").map((k) => [k, store.get(k)!] as const);
+    s.saved = new Map(cap.saved);
+    s.dirtyKeys = [...cap.dirty];
+    s.name = store.get<ProjectRecord>(keys.project())?.name ?? s.name;
+    s.glyph = glyph.get();
+    s.selection = glyphSelection.get();
+    s.master = master.get();
+    s.view = view.get();
+    s.recovered = recovered;
+  }
+
+  function announceOpen() {
+    events.emit("project:opened", store.get<ProjectRecord>(keys.project()));
+  }
+
+  function activateSession(s: DocSession) {
+    switching = true;
+    activeSession = s;
+    activeHistory = s.history;
+    store.replaceAll(s.records);
+    dirty.hydrate(s.saved, s.dirtyKeys);
+    recovered = s.recovered;
+    master.set(s.master);
+    glyph.set(s.glyph);
+    glyphSelection.set(s.selection);
+    view.set(s.view);
+    switching = false;
+    events.emit("project:tabsChanged", null);
+  }
+
+  function tabs(): readonly DocTab[] {
+    return sessions.map((s) => ({
+      id: s.id,
+      path: s.path,
+      name: s === activeSession ? store.get<ProjectRecord>(keys.project())?.name ?? s.name : s.name,
+      dirty: s === activeSession ? dirty.count() : s.dirtyKeys.length,
+    }));
+  }
+
+  function activateTab(id: string): void {
+    const s = sessions.find((s) => s.id === id);
+    if (!s || s === activeSession) return;
+    parkActive();
+    activateSession(s);
+    announceOpen();
+    events.emit("project:recovery", recovered);
+  }
+
+  async function closeTab(id: string): Promise<boolean> {
+    const i = sessions.findIndex((s) => s.id === id);
+    if (i < 0) return false;
+    const s = sessions[i];
+    const isActive = s === activeSession;
+    const unsaved = isActive ? dirty.count() : s.dirtyKeys.length;
+    if (unsaved > 0 && options.projectBackend?.confirmDiscard && !(await options.projectBackend.confirmDiscard(unsaved))) return false;
+    sessions.splice(i, 1);
+    if (!isActive) {
+      events.emit("project:tabsChanged", null);
+      return true;
+    }
+    if (sessions.length === 0) {
+      activeSession = null;
+      switching = true;
+      store.replaceAll([]);
+      dirty.reset();
+      activeHistory = createHistory(store);
+      recovered = null;
+      glyph.set(null);
+      glyphSelection.set([]);
+      master.set(null);
+      switching = false;
+      lastSaveFailure = null;
+      announceOpen();
+      events.emit("project:recovery", null);
+      events.emit("project:tabsChanged", null);
+      return true;
+    }
+    const next = sessions[Math.min(i, sessions.length - 1)];
+    parkActive();
+    activateSession(next);
+    announceOpen();
+    events.emit("project:recovery", recovered);
+    return true;
+  }
 
   function writeRecovery() {
     recoveryTimer = null;
@@ -865,7 +991,16 @@ export function createStudio(options: StudioOptions): Studio {
 
   async function openPath(path: string): Promise<boolean> {
     if (!options.projectBackend) return false;
-    if (dirty.count() > 0 && options.projectBackend.confirmDiscard && !(await options.projectBackend.confirmDiscard(dirty.count()))) return false;
+    const existing = sessions.find((s) => s.path === path);
+    if (existing) {
+      if (existing !== activeSession) {
+        parkActive();
+        activateSession(existing);
+        announceOpen();
+        events.emit("project:recovery", recovered);
+      }
+      return true;
+    }
     opening = true;
     try {
       const snap = await options.projectBackend.load(path);
@@ -873,19 +1008,38 @@ export function createStudio(options: StudioOptions): Studio {
         clearTimeout(recoveryTimer);
         recoveryTimer = null;
       }
+      parkActive();
+      const session: DocSession = {
+        id: `tab-${++sessionSeq}`,
+        path: snap.path,
+        name: snap.name,
+        records: [],
+        saved: new Map(),
+        dirtyKeys: [],
+        history: createHistory(store),
+        glyph: null,
+        selection: [],
+        master: snap.sources[0]?.id ?? null,
+        view: null,
+        recovered: null,
+      };
+      sessions.push(session);
       store.replaceAll(snapshotRecords(snap));
-      history.clear();
       dirty.reset();
+      activeSession = session;
+      activeHistory = session.history;
       glyph.set(null);
       glyphSelection.set([]);
-      master.set(snap.sources[0]?.id ?? null);
+      master.set(session.master);
+      view.set(null);
       lastFailure = null;
       lastSaveFailure = null;
-      events.emit("project:opened", store.get<ProjectRecord>(keys.project())!);
+      announceOpen();
       recovered = null;
       const found = options.recoveryBackend ? await options.recoveryBackend.read(snap.path).catch(() => null) : null;
-      recovered = found && found.format === 1 && found.records.length > 0 ? found : null;
+      recovered = session.recovered = found && found.format === 1 && found.records.length > 0 ? found : null;
       events.emit("project:recovery", recovered);
+      events.emit("project:tabsChanged", null);
       return true;
     } catch (e) {
       lastFailure = toFailure(path, e);
@@ -999,6 +1153,7 @@ export function createStudio(options: StudioOptions): Studio {
 
   const glyphAccess = createGlyphAccess(store);
   master.subscribe(() => {
+    if (switching) return;
     const ref = glyph.get();
     const next = master.get();
     if (!ref || !next || ref.source === next) return;
@@ -1053,7 +1208,9 @@ export function createStudio(options: StudioOptions): Studio {
     platform,
     t,
     document: store,
-    history,
+    get history() {
+      return activeHistory;
+    },
     settings,
     events,
     stage: createStage(),
@@ -1160,8 +1317,8 @@ export function createStudio(options: StudioOptions): Studio {
       if (current !== null && tools.length > 0 && !tools.some((t) => t.id === current)) tool.set(tools[0].id);
       events.emit("mode:changed", mode);
     },
-    transact: (label, fn) => history.transact(label, fn, api.undoScope()),
-    gesture: (label) => history.gesture(label, api.undoScope()),
+    transact: (label, fn) => activeHistory.transact(label, fn, api.undoScope()),
+    gesture: (label) => activeHistory.gesture(label, api.undoScope()),
     commands: {
       async execute(id, args) {
         const cmd = registry.get("commands", id);
@@ -1266,7 +1423,7 @@ export function createStudio(options: StudioOptions): Studio {
         const payload = recovered;
         if (!payload) return false;
         recovered = null;
-        history.transact({ key: "history.restore", vars: { count: payload.records.length } }, (tx) => {
+        activeHistory.transact({ key: "history.restore", vars: { count: payload.records.length } }, (tx) => {
           for (const [key, record] of payload.records) {
             if (record === null) tx.delete(key);
             else tx.set(key, record);
@@ -1275,6 +1432,10 @@ export function createStudio(options: StudioOptions): Studio {
         events.emit("project:recovery", null);
         return true;
       },
+      tabs,
+      activeTab: () => activeSession?.id ?? null,
+      activateTab,
+      closeTab,
       async discardRecovery() {
         const project = projectPath();
         recovered = null;
@@ -1299,7 +1460,9 @@ export function createStudio(options: StudioOptions): Studio {
     api,
     registry,
     store,
-    history,
+    get history() {
+      return activeHistory;
+    },
     settings,
     install(modules) {
       for (const m of modules) {

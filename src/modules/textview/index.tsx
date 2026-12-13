@@ -59,7 +59,10 @@ const manifest: ModuleManifest = {
         },
       },
     ],
-    shortcuts: [{ id: "textview.show.keys", command: "textview.show", keys: "Mod+3" }],
+    shortcuts: [
+      { id: "textview.show.keys", command: "textview.show", keys: "Mod+3" },
+      { id: "textview.show.ctrl-t", command: "textview.show", keys: "Ctrl+T" },
+    ],
     settings: [
       { id: "textview.size", title: "setting.textSize", type: "number", default: 96, min: 16, max: 400 },
       { id: "textview.mode", title: "setting.textMode", type: "enum", default: "text", options: ["text", "spacing", "kerning", "waterfall", "compare"], internal: true },
@@ -67,6 +70,9 @@ const manifest: ModuleManifest = {
       { id: "textview.tracking", title: "textview.tracking", type: "number", default: 0, min: -200, max: 1000, internal: true },
       { id: "textview.all-masters", title: "textview.allMasters", type: "boolean", default: false, internal: true },
       { id: "textview.samples", title: "panel.samples", type: "string", default: "[]", internal: true },
+      { id: "textview.samples-local", title: "panel.samples", type: "string", default: "{}", internal: true },
+      { id: "textview.samples-scope", title: "panel.samples", type: "enum", default: "global", options: ["global", "local"], internal: true },
+      { id: "textview.sections", title: "panel.samples", type: "string", default: "{\"spacing\":true,\"proof\":true,\"yours\":true}", internal: true },
     ],
   },
 };

@@ -1184,6 +1184,8 @@
   "command.roundCoordinates": "Redondear coordenadas",
   "command.tidyPaths": "Limpiar trazados",
   "command.toggleHandles": "Mostrar u ocultar tiradores",
+  "command.toggleAnchors": "Mostrar u ocultar anclas",
+  "command.toggleEdges": "Mostrar u ocultar puntos, tiradores, anclas y revisión del contorno",
   "command.toggleNodes": "Mostrar u ocultar puntos",
   "command.togglePreview": "Vista previa rellena",
   "command.toggleSmooth": "Alternar entre suave y esquina",
@@ -1295,6 +1297,7 @@
   "panel.layers": "Capas",
   "setting.nodes": "Mostrar puntos",
   "setting.handles": "Mostrar tiradores",
+  "setting.anchors": "Mostrar anclas",
   "transform.align": "Alinear y distribuir",
   "transform.combine": "Combinar formas",
   "transform.combineHint": "Selecciona una forma: se combina con las demás.",
@@ -1428,6 +1431,8 @@
   "samples.none": "Los textos que guardes aparecen aquí.",
   "samples.save": "Guardar el texto actual",
   "samples.remove": "Quitar «{text}»",
+  "samples.local": "Local",
+  "samples.global": "Global",
   "setting.previewStrip": "Mostrar una franja de vista previa bajo el lienzo",
   "command.togglePreviewStrip": "Mostrar u ocultar la franja de vista previa",
   "fontinfo.sections": "Secciones",
@@ -1499,5 +1504,11 @@
   "about.projects": "Más proyectos",
   "about.openFailed": "No se pudo abrir el enlace en el navegador.",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "Software libre bajo la Licencia Pública General de GNU, versión 3."
+  "about.licence": "Software libre bajo la Licencia Pública General de GNU, versión 3.",
+  "shell.tabs": "Documentos abiertos",
+  "command.closeTab": "Cerrar pestaña",
+  "command.nextTab": "Pestaña siguiente",
+  "command.prevTab": "Pestaña anterior",
+  "tab.close": "Cerrar pestaña",
+  "tab.new": "Abrir o crear…"
 }
