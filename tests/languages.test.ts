@@ -11,7 +11,7 @@ test("languages carry the letters their spelling needs, in both cases", () => {
   for (const c of "ÇĞİÖŞÜçğıöşü") assert.ok(chars("tr").includes(c), `tr ${c}`);
   for (const c of "ΑαΩωΆά") assert.ok(chars("el").includes(c), `el ${c}`);
   for (const c of "АаЁёЯя") assert.ok(chars("ru").includes(c), `ru ${c}`);
-  for (const c of "അകമനറ") assert.ok(chars("ml").includes(c), `ml ${c}`);
+  for (const c of "അകമനറംിോ്ൺൽ") assert.ok(chars("ml").includes(c), `ml ${c}`);
   assert.ok(languageSets().length > 100);
   for (const l of languageSets()) assert.equal(new Set(l.chars).size, l.chars.length, l.code);
 });

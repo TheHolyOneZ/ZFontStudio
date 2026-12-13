@@ -12,7 +12,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-9d8ff4?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.1.1-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
+[![Version](https://img.shields.io/badge/Version-0.2.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2b2933?style=flat-square)](#download)
 [![Languages](https://img.shields.io/badge/Languages-10-4b4570?style=flat-square)](#translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -41,7 +41,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 
 <br>
 
-> This is **version 0.1.1**. Installers for Windows,
+> This is **version 0.2.0**. Installers for Windows,
 > macOS and Linux are on [zsync.eu/zfontstudio](https://zsync.eu/zfontstudio/#download)
 > and on the [releases page](https://github.com/TheHolyOneZ/ZFontStudio/releases).
 
@@ -84,10 +84,12 @@ Both share the same themes and the same lavender accent.
 
 ### The whole font at a glance
 
+- Several fonts can be open at once, each in its own tab with its own undo
+  history, view and unsaved changes.
 - The font view shows every glyph in a virtualized grid, so even families with
   thousands of glyphs scroll smoothly.
 - Filters by category, script and colour mark, plus saved filters of your own.
-- The Languages panel knows which letters 245 languages need, shows how
+- The Languages panel knows which letters 246 languages need, shows how
   complete each one is, and adds the missing glyphs in one step.
 - Glyph set tools: add, rename, duplicate and delete glyphs.
 
@@ -102,7 +104,8 @@ Both share the same themes and the same lavender accent.
 - Spacing with metrics keys, kerning with groups and exceptions, and kerning
   suggestions and checks.
 - A text view that sets your text straight from the font as you edit, with
-  spacing, kerning and waterfall modes and proofing strings.
+  spacing, kerning and waterfall modes, proofing strings that fit the font, and
+  your own saved texts, shared or kept per font.
 - A feature code editor, plus automatic features such as small caps,
   fractions, figures and stylistic sets from glyph names.
 

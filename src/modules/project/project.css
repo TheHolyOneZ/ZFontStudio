@@ -129,8 +129,6 @@
   scrollbar-width: thin;
 }
 
-/* Rendered even with no tabs so the shell grid rows stay aligned;
-   collapse to nothing visually. */
 .doc-tabs[data-empty] {
   padding: 0;
   border-bottom: none;

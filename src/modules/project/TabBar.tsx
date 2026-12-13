@@ -146,8 +146,6 @@ function DocTabs({ api }: SlotProps) {
   const empty = tabs.length === 0;
   const { t } = api;
   const active = api.project.activeTab();
-  // The nav is always rendered so the shell's grid rows keep their
-  // assignment; when there are no tabs it collapses to zero height.
   return (
     <nav
       className="doc-tabs"
@@ -160,7 +158,14 @@ function DocTabs({ api }: SlotProps) {
         const dirty = tab.id === active ? unsaved : tab.dirty;
         const isActive = tab.id === active;
         return (
-          <div key={tab.id} className="doc-tab" data-active={isActive || undefined}>
+          <div
+            key={tab.id}
+            className="doc-tab"
+            data-active={isActive || undefined}
+            onAuxClick={(e) => {
+              if (e.button === 1) void api.project.closeTab(tab.id);
+            }}
+          >
             <button
               className="doc-tab-name"
               role="tab"
@@ -180,15 +185,9 @@ function DocTabs({ api }: SlotProps) {
             </button>
             <button
               className="doc-tab-close"
-              aria-label={t("tab.close")}
+              aria-label={`${t("tab.close")}: ${tab.name}`}
               title={t("tab.close")}
               onClick={() => void api.project.closeTab(tab.id)}
-              onAuxClick={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  void api.project.closeTab(tab.id);
-                }
-              }}
             >
               <X size={11} strokeWidth={1.75} />
             </button>
@@ -204,7 +203,7 @@ function DocTabs({ api }: SlotProps) {
             aria-haspopup="menu"
             aria-expanded={menu}
             aria-label={t("tab.new")}
-            title={t("tab.new")}
+            title={menu ? undefined : t("tab.new")}
             onClick={() => setMenu((v) => !v)}
           >
             <Plus size={13} strokeWidth={1.75} />
