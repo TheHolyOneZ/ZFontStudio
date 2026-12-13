@@ -99,6 +99,8 @@ export interface Scene {
   readonly zones: readonly (readonly [number, number])[];
   readonly nodes: boolean;
   readonly handles: boolean;
+  readonly anchors: boolean;
+  readonly outline: boolean;
   readonly preview: boolean;
   readonly reference: string | null;
   readonly labels: MetricLabels | null;
@@ -237,11 +239,13 @@ export class GlyphCanvas {
     drawZones(ctx, scene, v, theme, this.width);
     drawMetrics(ctx, scene, v, theme, this.width);
     fontSpace(ctx, v, dpr);
-    ctx.lineWidth = 1 / v.scale;
-    ctx.strokeStyle = theme.ink;
-    scene.glyph.contours.forEach((c, i) => {
-      if (!exclude.has(i)) ctx.stroke(contourPath(c));
-    });
+    if (scene.outline) {
+      ctx.lineWidth = 1 / v.scale;
+      ctx.strokeStyle = theme.ink;
+      scene.glyph.contours.forEach((c, i) => {
+        if (!exclude.has(i)) ctx.stroke(contourPath(c));
+      });
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (scene.nodes) drawNodes(ctx, scene.glyph, v, theme, scene.handles, (i) => !exclude.has(i));
   }
@@ -269,7 +273,7 @@ export class GlyphCanvas {
       for (const p of o.components) ctx.stroke(p);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (scene.glyph.anchors.length > 0) drawAnchors(ctx, scene.glyph, v, theme, o.anchors);
+    if (scene.anchors && scene.glyph.anchors.length > 0) drawAnchors(ctx, scene.glyph, v, theme, o.anchors);
     if (o.issues.length > 0) drawIssues(ctx, o.issues, v, theme);
     if (o.hover) {
       const p = scene.glyph.contours[o.hover.contour]?.points[o.hover.point];

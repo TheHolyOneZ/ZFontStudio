@@ -201,7 +201,7 @@ test("discarding a recovery removes the journal", async () => {
   assert.equal(files.has("/fonts/Fixture.designspace"), false);
 });
 
-test("opening another font asks before throwing away unsaved work", async () => {
+test("opening another font parks unsaved work in its own tab instead of asking to discard", async () => {
   let asked = 0;
   const studio = createStudio({
     platform: "linux",
@@ -210,9 +210,19 @@ test("opening another font asks before throwing away unsaved work", async () => 
   });
   await studio.api.project.openPath("/fonts/Fixture.designspace");
   studio.api.transact({ key: "move" }, (tx) => tx.set(A, moved(tx.get<GlyphRecord>(A)!, 5)));
-  assert.equal(await studio.api.project.openPath("/fonts/Other.ufo"), false);
-  assert.equal(asked, 1);
+  assert.equal(await studio.api.project.openPath("/fonts/Other.ufo"), true);
+  assert.equal(asked, 0, "tabs keep the work, so opening must not ask to discard anything");
+  const tabs = studio.api.project.tabs();
+  assert.equal(tabs.length, 2);
+  assert.equal(tabs[0].path, "/fonts/Fixture.designspace");
+  assert.equal(tabs[0].dirty, 1);
+  assert.equal(studio.api.project.unsaved.count(), 0);
+
+  studio.api.project.activateTab(tabs[0].id);
+  assert.equal(studio.api.project.current()?.path, "/fonts/Fixture.designspace");
   assert.equal(studio.api.project.unsaved.count(), 1);
+  assert.equal(studio.api.document.get<GlyphRecord>(A)!.contours[0].points[0].x, 5);
+  assert.equal(studio.api.history.canUndo(), true);
 });
 
 test("outlines follow UFO point rules", () => {

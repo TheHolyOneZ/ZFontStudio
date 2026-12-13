@@ -4,6 +4,45 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Document tabs.** Several fonts can be open at once, each in its own tab
+  under the titlebar with its name, an unsaved-changes dot and a close
+  button. Opening a font no longer replaces the current one: the previous
+  project is parked as a tab, keeping its edits, saved state and undo
+  history. Each tab also remembers the view it was left on — font, glyph,
+  text, info, features or checks — and a freshly opened font starts on the
+  font view instead of inheriting the previous tab's view. Close asks
+  before discarding a tab with unsaved changes. New shortcuts: Ctrl + W
+  closes a tab (⌘ on a Mac), Ctrl + Tab and Ctrl + Shift + Tab cycle
+  through tabs. A plus button at the end of the
+  tab strip opens a menu with New font, Open file, Open UFO folder, Open
+  a font file, and the list of recent documents.
+- **Sample text scopes.** The text panel's spacing, proofing and saved-text
+  groups now collapse with a click, and saved texts live either in a
+  **Local** list that follows each font or in the shared **Global** list.
+  The scope toggle and collapsed sections are remembered.
+- **Generated proof texts.** The proofing list is no longer a fixed set of
+  demo lines: it is built from each font's own charset — a sentence of
+  common words the font can set, its upper- and lowercase runs, digits,
+  punctuation and a capped run of accented letters.
+- **Edge visibility toggles.** The glyph editor gains a "Show anchors"
+  setting and a "Show or hide anchors" command, alongside the existing
+  points and handles toggles. A new "Show or hide points, handles,
+  anchors and checks" command hides or shows all outline decorations —
+  including the warning triangles — at once, bound to Ctrl + H and to an
+  anchor button centered in the status bar (Illustrator-style hide
+  edges). With every decoration hidden the white outline stroke is
+  hidden too, leaving just the clean filled glyph.
+
+- **View shortcuts.** Ctrl + F switches to the font view, Ctrl + G to the
+  glyph view, Ctrl + T to the text view, Ctrl + I to the info panel and
+  Ctrl + C to the checks report (on the Mac ⌃I and ⌃C; on Windows and
+  Linux Ctrl + C stays the copy chord, so checks keep Ctrl + 5 there).
+  The existing number shortcuts (Ctrl + 1 … Ctrl + 5) still work.
+
 ## [0.1.1] — 2026-12-13
 
 

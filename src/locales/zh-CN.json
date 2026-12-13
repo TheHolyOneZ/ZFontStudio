@@ -986,6 +986,8 @@
   "command.roundCoordinates": "坐标取整",
   "command.tidyPaths": "整理路径",
   "command.toggleHandles": "显示或隐藏控制柄",
+  "command.toggleAnchors": "显示或隐藏锚点",
+  "command.toggleEdges": "显示或隐藏节点、控制柄、锚点和轮廓检查",
   "command.toggleNodes": "显示或隐藏节点",
   "command.togglePreview": "填充预览",
   "command.toggleSmooth": "切换平滑与尖角",
@@ -1067,6 +1069,7 @@
   "panel.layers": "图层",
   "setting.nodes": "显示节点",
   "setting.handles": "显示控制柄",
+  "setting.anchors": "显示锚点",
   "transform.align": "对齐与分布",
   "transform.combine": "组合形状",
   "transform.combineHint": "选择一个形状，它会与其余形状组合。",
@@ -1198,6 +1201,8 @@
   "samples.none": "保存的文本会显示在这里。",
   "samples.save": "保存当前文本",
   "samples.remove": "移除“{text}”",
+  "samples.local": "本地",
+  "samples.global": "全局",
   "setting.previewStrip": "在画布下方显示预览条",
   "command.togglePreviewStrip": "显示或隐藏预览条",
   "fontinfo.sections": "分区",
@@ -1261,5 +1266,11 @@
   "about.projects": "更多项目",
   "about.openFailed": "无法在浏览器中打开该链接。",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "依据 GNU 通用公共许可证第 3 版发布的自由软件。"
+  "about.licence": "依据 GNU 通用公共许可证第 3 版发布的自由软件。",
+  "shell.tabs": "打开的文档",
+  "command.closeTab": "关闭标签页",
+  "command.nextTab": "下一个标签页",
+  "command.prevTab": "上一个标签页",
+  "tab.close": "关闭标签页",
+  "tab.new": "打开或新建…"
 }

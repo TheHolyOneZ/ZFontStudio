@@ -1184,6 +1184,8 @@
   "command.roundCoordinates": "Arrondir les coordonnées",
   "command.tidyPaths": "Nettoyer les tracés",
   "command.toggleHandles": "Afficher ou masquer les poignées",
+  "command.toggleAnchors": "Afficher ou masquer les ancrages",
+  "command.toggleEdges": "Afficher ou masquer les points, les poignées, les ancrages et la vérification des contours",
   "command.toggleNodes": "Afficher ou masquer les points",
   "command.togglePreview": "Aperçu rempli",
   "command.toggleSmooth": "Basculer entre lisse et angle",
@@ -1295,6 +1297,7 @@
   "panel.layers": "Calques",
   "setting.nodes": "Afficher les points",
   "setting.handles": "Afficher les poignées",
+  "setting.anchors": "Afficher les ancrages",
   "transform.align": "Aligner et répartir",
   "transform.combine": "Combiner les formes",
   "transform.combineHint": "Sélectionnez une forme : elle est combinée aux autres.",
@@ -1428,6 +1431,8 @@
   "samples.none": "Les textes enregistrés apparaissent ici.",
   "samples.save": "Enregistrer le texte actuel",
   "samples.remove": "Retirer « {text} »",
+  "samples.local": "Local",
+  "samples.global": "Global",
   "setting.previewStrip": "Afficher une bande d’aperçu sous le canevas",
   "command.togglePreviewStrip": "Afficher ou masquer la bande d’aperçu",
   "fontinfo.sections": "Sections",
@@ -1499,5 +1504,11 @@
   "about.projects": "Autres projets",
   "about.openFailed": "Le lien n’a pas pu s’ouvrir dans le navigateur.",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "Logiciel libre sous la licence publique générale GNU, version 3."
+  "about.licence": "Logiciel libre sous la licence publique générale GNU, version 3.",
+  "shell.tabs": "Documents ouverts",
+  "command.closeTab": "Fermer l’onglet",
+  "command.nextTab": "Onglet suivant",
+  "command.prevTab": "Onglet précédent",
+  "tab.close": "Fermer l’onglet",
+  "tab.new": "Ouvrir ou créer…"
 }

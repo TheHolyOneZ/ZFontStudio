@@ -986,6 +986,8 @@
   "command.roundCoordinates": "座標取整",
   "command.tidyPaths": "整理路徑",
   "command.toggleHandles": "顯示或隱藏控制柄",
+  "command.toggleAnchors": "顯示或隱藏錨點",
+  "command.toggleEdges": "顯示或隱藏節點、控制柄、錨點和輪廓檢查",
   "command.toggleNodes": "顯示或隱藏節點",
   "command.togglePreview": "填滿預覽",
   "command.toggleSmooth": "切換平滑與尖角",
@@ -1067,6 +1069,7 @@
   "panel.layers": "圖層",
   "setting.nodes": "顯示節點",
   "setting.handles": "顯示控制柄",
+  "setting.anchors": "顯示錨點",
   "transform.align": "對齊與均分",
   "transform.combine": "組合形狀",
   "transform.combineHint": "選取一個形狀，它會與其餘形狀組合。",
@@ -1198,6 +1201,8 @@
   "samples.none": "儲存的文字會顯示在這裡。",
   "samples.save": "儲存目前文字",
   "samples.remove": "移除「{text}」",
+  "samples.local": "本地",
+  "samples.global": "全域",
   "setting.previewStrip": "在畫布下方顯示預覽列",
   "command.togglePreviewStrip": "顯示或隱藏預覽列",
   "fontinfo.sections": "區段",
@@ -1261,5 +1266,11 @@
   "about.projects": "更多專案",
   "about.openFailed": "無法在瀏覽器中開啟該連結。",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "依據 GNU 通用公共授權條款第 3 版發布的自由軟體。"
+  "about.licence": "依據 GNU 通用公共授權條款第 3 版發布的自由軟體。",
+  "shell.tabs": "開啟的檔案",
+  "command.closeTab": "關閉分頁",
+  "command.nextTab": "下一個分頁",
+  "command.prevTab": "上一個分頁",
+  "tab.close": "關閉分頁",
+  "tab.new": "開啟或建立…"
 }

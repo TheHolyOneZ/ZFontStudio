@@ -202,6 +202,11 @@ export function GlyphEditor({ api }: SlotProps) {
       zones: zonesOf(api, ref.source),
       nodes: api.settings.get<boolean>("glyphs.nodes"),
       handles: api.settings.get<boolean>("glyphs.handles"),
+      anchors: api.settings.get<boolean>("glyphs.anchors"),
+      outline:
+        api.settings.get<boolean>("glyphs.nodes") ||
+        api.settings.get<boolean>("glyphs.handles") ||
+        api.settings.get<boolean>("glyphs.anchors"),
       preview: api.settings.get<boolean>("glyphs.preview"),
       reference: api.settings.get<string>("core.mode") === "beginner" && api.settings.get<boolean>("glyphs.guide-letter") && session.sketching === glyphKey(api) ? referenceOf(g) : null,
       labels: {

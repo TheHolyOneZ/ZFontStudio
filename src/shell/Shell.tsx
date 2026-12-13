@@ -57,6 +57,9 @@ export function Shell({ studio }: { studio: Studio }) {
   return (
     <div className="shell" data-platform={api.platform}>
       <Titlebar studio={studio} views={views} activeView={view?.id} onView={(id) => api.view.set(id)} />
+      {registry.list("tabbar", mode).map((c) => (
+        <c.component key={c.id} api={api} />
+      ))}
       <div className="shell-body">
         {tools.length > 0 && view?.sharedPanels !== false && <ToolRail studio={studio} tools={tools} active={tool ?? tools[0].id} onTool={(id) => api.tool.set(id)} labelled={mode === "beginner"} />}
         {left.length > 0 && <PanelArea studio={studio} slot="left" panels={left} />}
