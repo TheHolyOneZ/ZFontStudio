@@ -24,7 +24,7 @@ import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, sele
 import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
 import { savedContext, setContext, type ContextText } from "./context.ts";
 import { ComponentDialog, canMakeComponent, askComponentName } from "./MakeComponent.tsx";
-import { edgesShown, toggleEdges } from "./edges.ts";
+import { toggleEdges } from "./edges.ts";
 import { isLocked } from "./layers.ts";
 import { LayersPanel } from "./LayersPanel.tsx";
 import { editable, editOutline, listenForPaste, outlineCommands, outlineShortcuts, selectedContours } from "./outline.ts";
@@ -468,26 +468,6 @@ function GlyphStatus({ api }: SlotProps) {
   );
 }
 
-function GlyphEdgesStatus({ api }: SlotProps) {
-  const session = sessionFor(api);
-  useSyncExternalStore(session.subscribe, session.version);
-  const edgesOn = useSyncExternalStore(api.settings.subscribe, () => edgesShown(api));
-  if (session.mounted === 0) return null;
-  const label = api.commands.shortcutLabel("glyphs.toggle-edges");
-  return (
-    <button
-      type="button"
-      className={`status-anchor${edgesOn ? " is-on" : ""}`}
-      aria-pressed={edgesOn}
-      aria-label={api.t("command.toggleEdges")}
-      title={label ? `${api.t("command.toggleEdges")} (${label})` : api.t("command.toggleEdges")}
-      onClick={() => void api.commands.execute("glyphs.toggle-edges")}
-    >
-      <Anchor size={12} aria-hidden="true" />
-    </button>
-  );
-}
-
 const manifest: ModuleManifest = {
   id: "glyphs",
   name: "module.glyphs",
@@ -630,7 +610,6 @@ const manifest: ModuleManifest = {
     ],
     status: [
       { id: "glyphs.status", align: "end", component: GlyphStatus },
-      { id: "glyphs.status-edges", align: "center", component: GlyphEdgesStatus },
     ],
   },
 };
