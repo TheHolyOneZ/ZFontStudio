@@ -38,6 +38,18 @@ test("proof texts are generated from the font's own charset", () => {
   assert.deepEqual(proofTexts(new Set<number>()), []);
 });
 
+test("the classic proof lines show up in fonts that can set them", () => {
+  const full = new Set(Array.from({ length: 95 }, (_, i) => 32 + i));
+  const texts = proofTexts(full);
+  for (const line of ["HAMBURGEFONSTIV", "The quick brown fox jumps over the lazy dog", "AV AT AY LT LY To Tr Ty Va Vo We Yo"]) assert.ok(texts.includes(line), line);
+  assert.ok(!texts.some((line) => line.startsWith("the be")));
+  assert.ok(!texts.some((line) => line.includes("«")));
+  full.delete(0x78);
+  const partial = proofTexts(full);
+  assert.ok(!partial.some((line) => line.startsWith("The quick")));
+  assert.ok(partial.some((line) => line.startsWith("the be")));
+});
+
 test("proof texts cap and sort the accented-letter run", () => {
   const set = new Set<number>([0x61, 0xC0, 0xC1, 0xC2, 0x41]);
   const texts = proofTexts(set);

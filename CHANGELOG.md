@@ -4,6 +4,46 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-13
+
+Open several fonts at once, each in its own tab. This version also adds
+Malayalam, a way to hide everything drawn on top of a glyph, and better
+sample texts.
+
+### Added
+
+- **Document tabs.** Every font opens in its own tab under the title bar and
+  keeps its unsaved changes, undo history, glyph and view while you work in
+  another one. Ctrl + W closes a tab (⌘ W on a Mac), Ctrl + Tab and
+  Ctrl + Shift + Tab move between tabs, and the plus button opens or creates a
+  font. Closing a tab or the window asks first when something is not saved,
+  whichever tab it is in. Contributed by kodebuds. (#2)
+- **Malayalam.** The Languages panel covers 246 languages. Malayalam counts as
+  complete with its letters, vowel signs and chillu letters, and the font view
+  has a Malayalam script filter. Contributed by kodebuds. (#2)
+- **Hide points, handles, anchors and checks.** Ctrl + H, or the anchor button
+  in the middle of the status bar, leaves only the filled glyph. Press it again
+  and what you had on before comes back. Anchors also have their own setting.
+  Contributed by kodebuds. (#2)
+- **Sample texts per font.** Saved texts can be shared by all fonts (Global) or
+  kept with the open font (Local), and the groups in the panel fold away.
+  Contributed by kodebuds. (#2)
+- **Letter shortcuts for the views.** Ctrl + F opens the font view, Ctrl + G the
+  glyph view and Ctrl + T the text view. The number shortcuts still work.
+  Contributed by kodebuds. (#2)
+
+### Changed
+
+- **Proofing texts fit the font.** The list only shows lines the font can set,
+  and adds its own capitals, small letters, figures, punctuation and accented
+  letters. Contributed by kodebuds. (#2)
+
+### Fixed
+
+- **Crash recovery keeps your latest edits.** Once a glyph had unsaved changes,
+  further edits to it were left out of the recovery file until another glyph
+  was changed, so a crash could bring back an older state.
+
 ## [0.1.1] — 2026-12-01
 
 ### Fixed

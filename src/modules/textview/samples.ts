@@ -5,6 +5,10 @@ const MARKS: readonly string[] = [
   ".", ",", ";", ":", "!", "?", "'", "\"", "(", ")", "[", "]", "{", "}", "\\", "-", "–", "—", "…", "*", "&", "@", "#", "%", "+", "=", "<", ">", "~", "^", "`", "|", "$", "£", "€", "¥", "¢", "§", "¶", "†", "‡", "©", "®", "™", "°", "µ", "×", "÷", "±",
 ];
 
+const PANGRAMS: readonly string[] = ["The quick brown fox jumps over the lazy dog", "Sphinx of black quartz, judge my vow"];
+
+const CLASSICS: readonly string[] = ["HAMBURGEFONSTIV", "hamburgefonstiv", ...PANGRAMS, "AV AT AY LT LY To Tr Ty Va Vo We Yo", "“Quotes” ‘single’ «guillemets» (parens) [brackets]"];
+
 const SENTENCE_LIMIT = 64;
 const EXTENDED_LIMIT = 32;
 
@@ -15,7 +19,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
     for (let c = from; c <= to; c++) if (chars.has(c)) s += String.fromCodePoint(c);
     return s;
   };
-  const texts: string[] = [];
+  const texts = CLASSICS.filter((line) => has(line.replaceAll(" ", "")));
 
   let sentence = "";
   for (const w of WORD_BANK) {
@@ -24,7 +28,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
     if (next.length > SENTENCE_LIMIT) break;
     sentence = next;
   }
-  if (sentence) texts.push(sentence);
+  if (sentence && !PANGRAMS.some((line) => texts.includes(line))) texts.push(sentence);
 
   const upper = run(65, 90);
   if (upper) texts.push(upper);
@@ -39,7 +43,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
   let extended = "";
   for (const c of [...chars].sort((a, b) => a - b)) {
     if (extended.length >= EXTENDED_LIMIT) break;
-    if (c < 128) continue;
+    if (c < 0xc0) continue;
     const ch = String.fromCodePoint(c);
     if (/\p{L}/u.test(ch)) extended += ch;
   }

@@ -206,7 +206,7 @@ test("opening another font parks unsaved work in its own tab instead of asking t
   const studio = createStudio({
     platform: "linux",
     t,
-    projectBackend: { pick: async () => null, load: async () => snapshot, confirmDiscard: async () => (asked++, false) },
+    projectBackend: { pick: async () => null, load: async (path) => ({ ...snapshot, path }), confirmDiscard: async () => (asked++, false) },
   });
   await studio.api.project.openPath("/fonts/Fixture.designspace");
   studio.api.transact({ key: "move" }, (tx) => tx.set(A, moved(tx.get<GlyphRecord>(A)!, 5)));

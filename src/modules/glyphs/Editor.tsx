@@ -26,6 +26,7 @@ import {
   type TunniLine,
 } from "../../core/api.ts";
 import { drawGuides, drawSnapLines, drawTunni, fontGuides, guidesValue, movedGuide, nearestGuide, snapTargets } from "./extras.ts";
+import { edgesShown } from "./edges.ts";
 import { issuesOf } from "./checks.ts";
 import {
   alignedWith,
@@ -203,10 +204,7 @@ export function GlyphEditor({ api }: SlotProps) {
       nodes: api.settings.get<boolean>("glyphs.nodes"),
       handles: api.settings.get<boolean>("glyphs.handles"),
       anchors: api.settings.get<boolean>("glyphs.anchors"),
-      outline:
-        api.settings.get<boolean>("glyphs.nodes") ||
-        api.settings.get<boolean>("glyphs.handles") ||
-        api.settings.get<boolean>("glyphs.anchors"),
+      outline: !api.settings.get<boolean>("glyphs.fill") || edgesShown(api),
       preview: api.settings.get<boolean>("glyphs.preview"),
       reference: api.settings.get<string>("core.mode") === "beginner" && api.settings.get<boolean>("glyphs.guide-letter") && session.sketching === glyphKey(api) ? referenceOf(g) : null,
       labels: {
