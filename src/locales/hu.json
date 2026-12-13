@@ -1085,6 +1085,8 @@
   "command.roundCoordinates": "Koordináták kerekítése",
   "command.tidyPaths": "Útvonalak rendbetétele",
   "command.toggleHandles": "Fogantyúk mutatása vagy elrejtése",
+  "command.toggleAnchors": "Horgonyok mutatása vagy elrejtése",
+  "command.toggleEdges": "Pontok, fogantyúk, horgonyok és körvonal-ellenőrzések mutatása vagy elrejtése",
   "command.toggleNodes": "Pontok mutatása vagy elrejtése",
   "command.togglePreview": "Kitöltött előnézet",
   "command.toggleSmooth": "Sima és sarok közötti váltás",
@@ -1181,6 +1183,7 @@
   "panel.layers": "Rétegek",
   "setting.nodes": "Pontok mutatása",
   "setting.handles": "Fogantyúk mutatása",
+  "setting.anchors": "Horgonyok mutatása",
   "transform.align": "Igazítás és elosztás",
   "transform.combine": "Alakzatok kombinálása",
   "transform.combineHint": "Jelölj ki egy alakzatot: a többivel kombinálódik.",
@@ -1313,6 +1316,8 @@
   "samples.none": "Az elmentett szövegek itt jelennek meg.",
   "samples.save": "Jelenlegi szöveg mentése",
   "samples.remove": "„{text}” eltávolítása",
+  "samples.local": "Helyi",
+  "samples.global": "Globális",
   "setting.previewStrip": "Előnézeti sáv a vászon alatt",
   "command.togglePreviewStrip": "Előnézeti sáv megjelenítése vagy elrejtése",
   "fontinfo.sections": "Szakaszok",
@@ -1380,5 +1385,11 @@
   "about.projects": "További projektek",
   "about.openFailed": "A hivatkozást nem sikerült megnyitni a böngészőben.",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "Szabad szoftver a GNU General Public License 3. verziója alatt."
+  "about.licence": "Szabad szoftver a GNU General Public License 3. verziója alatt.",
+  "shell.tabs": "Nyitott dokumentumok",
+  "command.closeTab": "Lap bezárása",
+  "command.nextTab": "Következő lap",
+  "command.prevTab": "Előző lap",
+  "tab.close": "Lap bezárása",
+  "tab.new": "Megnyitás vagy létrehozás…"
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseSaved, spacingTexts, withSaved } from "../src/modules/textview/samples.ts";
+import { parseLocal, parseSaved, proofTexts, spacingTexts, withSaved } from "../src/modules/textview/samples.ts";
 
 const all = () => true;
 
@@ -23,4 +23,35 @@ test("saved texts are cleaned, deduplicated and capped", () => {
   assert.deepEqual(withSaved(["one"], " two "), ["two", "one"]);
   assert.deepEqual(withSaved(["one"], "one"), ["one"]);
   assert.equal(withSaved(Array.from({ length: 30 }, (_, i) => `t${i}`), "new").length, 30);
+});
+
+test("proof texts are generated from the font's own charset", () => {
+  const latin = new Set<number>();
+  for (const s of "the quick brown fox 0123. ABCXYZ") for (const c of s) latin.add(c.codePointAt(0)!);
+  const texts = proofTexts(latin);
+  // The sentence only uses words every character of which the font can set.
+  assert.ok(texts[0].length > 0);
+  for (const w of texts[0].split(" ")) assert.ok([...w].every((c) => latin.has(c.codePointAt(0)!)));
+  assert.ok(texts.includes("ABCXYZ"));
+  assert.ok(texts.includes("0123"));
+  assert.ok(texts.includes("."));
+  assert.ok(!texts.some((t) => t.includes("/")), "a bare slash would hijack the /glyphname syntax");
+  assert.deepEqual(proofTexts(new Set<number>()), []);
+});
+
+test("proof texts cap and sort the accented-letter run", () => {
+  const set = new Set<number>([0x61, 0xC0, 0xC1, 0xC2, 0x41]);
+  const texts = proofTexts(set);
+  assert.ok(texts.includes("ÀÁÂ"));
+  assert.ok(texts.includes("A"));
+  const many = new Set<number>([...Array.from({ length: 60 }, (_, i) => 0x00C0 + i)]);
+  const run = proofTexts(many).find((t) => t.startsWith("À"))!;
+  assert.equal([...run].length, 32);
+});
+
+test("per-font sample lists are parsed from a path map", () => {
+  assert.deepEqual(parseLocal('{"a.ufo":["one"],"b.ufo":["two","", 3]}'), { "a.ufo": ["one"], "b.ufo": ["two"] });
+  assert.deepEqual(parseLocal("not json"), {});
+  assert.deepEqual(parseLocal("[1,2]"), {});
+  assert.deepEqual(parseLocal('{"a.ufo":[1,null]}'), { "a.ufo": [] });
 });

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { MousePointer2, PenTool } from "lucide-react";
+import { Anchor, MousePointer2, PenTool } from "lucide-react";
 import {
   balanceCurves,
   cubicToQuadratic,
@@ -220,6 +220,19 @@ const layerCommands: CommandContribution[] = [
   { id: "glyphs.toggle-background", title: "command.toggleBackground", run: toggle("glyphs.background") },
   { id: "glyphs.toggle-nodes", title: "command.toggleNodes", run: toggle("glyphs.nodes") },
   { id: "glyphs.toggle-handles", title: "command.toggleHandles", run: toggle("glyphs.handles") },
+  { id: "glyphs.toggle-anchors", title: "command.toggleAnchors", run: toggle("glyphs.anchors") },
+  {
+    id: "glyphs.toggle-edges",
+    title: "command.toggleEdges",
+    run: (api: StudioApi) => {
+      const on =
+        api.settings.get<boolean>("glyphs.nodes") &&
+        api.settings.get<boolean>("glyphs.handles") &&
+        api.settings.get<boolean>("glyphs.anchors") &&
+        api.settings.get<boolean>("glyphs.checks");
+      for (const id of ["glyphs.nodes", "glyphs.handles", "glyphs.anchors", "glyphs.checks"]) api.settings.set(id, !on);
+    },
+  },
   { id: "glyphs.toggle-preview", title: "command.togglePreview", enabled: editorActive, run: toggle("glyphs.preview") },
   { id: "glyphs.toggle-preview-strip", title: "command.togglePreviewStrip", run: toggle("glyphs.preview-strip") },
   { id: "glyphs.make-component", title: "command.makeComponent", enabled: canMakeComponent, run: askComponentName },
@@ -377,6 +390,31 @@ function GlyphStatus({ api }: SlotProps) {
   );
 }
 
+function GlyphEdgesStatus({ api }: SlotProps) {
+  const session = sessionFor(api);
+  useSyncExternalStore(session.subscribe, session.version);
+  const edgesOn = useSyncExternalStore(
+    api.settings.subscribe,
+    () =>
+      api.settings.get<boolean>("glyphs.nodes") ||
+      api.settings.get<boolean>("glyphs.handles") ||
+      api.settings.get<boolean>("glyphs.anchors"),
+  );
+  if (session.mounted === 0) return null;
+  const label = api.commands.shortcutLabel("glyphs.toggle-edges");
+  return (
+    <button
+      type="button"
+      className={`status-anchor${edgesOn ? " is-on" : ""}`}
+      aria-pressed={edgesOn}
+      title={label ? `${api.t("command.toggleEdges")} (${label})` : api.t("command.toggleEdges")}
+      onClick={() => void api.commands.execute("glyphs.toggle-edges")}
+    >
+      <Anchor size={12} aria-hidden="true" />
+    </button>
+  );
+}
+
 const manifest: ModuleManifest = {
   id: "glyphs",
   name: "module.glyphs",
@@ -402,6 +440,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.checks", title: "setting.checks", type: "boolean", default: true },
       { id: "glyphs.nodes", title: "setting.nodes", type: "boolean", default: true },
       { id: "glyphs.handles", title: "setting.handles", type: "boolean", default: true },
+      { id: "glyphs.anchors", title: "setting.anchors", type: "boolean", default: true },
       { id: "glyphs.guide-letter", title: "setting.guideLetter", type: "boolean", default: true },
       { id: "glyphs.preview-strip", title: "setting.previewStrip", type: "boolean", default: true },
       { id: "glyphs.preview", title: "command.togglePreview", type: "boolean", default: false, internal: true, session: true },
@@ -496,11 +535,13 @@ const manifest: ModuleManifest = {
     ],
     shortcuts: [
       { id: "glyphs.edit.keys", command: "glyphs.edit", keys: "Mod+2" },
+      { id: "glyphs.edit.ctrl-g", command: "glyphs.edit", keys: "Ctrl+G" },
       { id: "glyphs.tool-select.keys", command: "glyphs.tool-select", keys: "V" },
       { id: "glyphs.tool-pen.keys", command: "glyphs.tool-pen", keys: "P" },
       ...nudgeShortcuts,
       ...outlineShortcuts,
       { id: "glyphs.toggle-preview.keys", command: "glyphs.toggle-preview", keys: "W" },
+      { id: "glyphs.toggle-edges.ctrl-h", command: "glyphs.toggle-edges", keys: "Ctrl+H" },
       { id: "glyphs.delete.keys", command: "glyphs.delete", keys: "Delete" },
       { id: "glyphs.delete.backspace", command: "glyphs.delete", keys: "Backspace" },
       { id: "glyphs.select-all.keys", command: "glyphs.select-all", keys: "Mod+A" },
@@ -511,7 +552,10 @@ const manifest: ModuleManifest = {
       { id: "glyphs.zoom-out.keys", command: "glyphs.zoom-out", keys: "Mod+Minus" },
       { id: "glyphs.toggle-fill.keys", command: "glyphs.toggle-fill", keys: "Mod+Shift+F" },
     ],
-    status: [{ id: "glyphs.status", align: "end", component: GlyphStatus }],
+    status: [
+      { id: "glyphs.status", align: "end", component: GlyphStatus },
+      { id: "glyphs.status-edges", align: "center", component: GlyphEdgesStatus },
+    ],
   },
 };
 
