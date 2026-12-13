@@ -4,6 +4,7 @@ import { createStudio, type ProjectBackend } from "../src/core/api.ts";
 import type { ProjectSnapshot } from "../src/core/document/snapshot.ts";
 import type { GlyphRecord } from "../src/core/document/model.ts";
 import { glyph, moved } from "./fixtures.ts";
+import { savedContext, setContext } from "../src/modules/glyphs/context.ts";
 
 const t = (key: string) => key;
 
@@ -158,4 +159,19 @@ test("each tab remembers its own view and a new font opens on the default one", 
   assert.equal(api.activeView()?.id, "v.glyph", "the first tab keeps the view it was left on");
   api.project.activateTab(beta.id);
   assert.equal(api.activeView()?.id, "v.font", "the second tab keeps its own view");
+});
+
+test("before/after context text is remembered per font tab", async () => {
+  const studio = createStudio({ platform: "linux", t, projectBackend: backend() });
+  studio.api.settings.define([{ id: "glyphs.context-map", type: "string", default: "" }]);
+  assert.equal(await studio.api.project.openPath(A_PATH), true);
+  setContext(studio.api, "before", "jkl");
+  setContext(studio.api, "after", "pqr");
+  assert.equal(await studio.api.project.openPath(B_PATH), true);
+  const [alpha, beta] = studio.api.project.tabs();
+  assert.deepEqual(savedContext(studio.api), { before: "", after: "" }, "Beta starts without context text");
+  studio.api.project.activateTab(alpha.id);
+  assert.deepEqual(savedContext(studio.api), { before: "jkl", after: "pqr" }, "Alpha remembers its own text");
+  studio.api.project.activateTab(beta.id);
+  assert.deepEqual(savedContext(studio.api), { before: "", after: "" }, "Beta still has none");
 });

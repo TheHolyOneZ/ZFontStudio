@@ -53,7 +53,7 @@ import {
   startsContour,
   type PenState,
 } from "./geometry.ts";
-import { neighboursOf, zonesOf } from "./context.ts";
+import { neighboursOf, savedContext, zonesOf } from "./context.ts";
 import { isLocked, layersOf, masksOf } from "./layers.ts";
 import { toggleSmoothSelection } from "./outline.ts";
 import { componentPath, componentsPath, GlyphCanvas, glyphFull, readTheme, type Lookup, type Scene, type Theme } from "./renderer.ts";
@@ -82,7 +82,8 @@ function targetsFor(api: StudioApi, g: GlyphRecord, exclude: ReadonlySet<string>
   const below = masksOf(api).flatMap((m) => m.contours.flatMap((c) => c.points.filter((p) => p.type !== "offcurve").map((p) => [p.x, p.y] as const)));
   const layer = api.glyphs.defaultLayer(ref.source);
   const lookup = layer ? api.glyphs.lookup(ref.source, layer) : null;
-  const beside = neighboursOf(api, g, api.settings.get<string>("glyphs.before"), api.settings.get<string>("glyphs.after")).flatMap((n) => {
+  const ctxText = savedContext(api);
+  const beside = neighboursOf(api, g, ctxText.before, ctxText.after).flatMap((n) => {
     const other = n.name === g.name ? g : lookup?.(n.name);
     return (other?.contours ?? []).flatMap((c) => c.points.filter((p) => p.type !== "offcurve").map((p) => [p.x + n.x, p.y] as const));
   });
@@ -189,13 +190,14 @@ export function GlyphEditor({ api }: SlotProps) {
     const lookup = lookupFor(api);
     const base = api.glyphs.defaultLayer(ref.source);
     const others = base ? api.glyphs.lookup(ref.source, base) : lookup;
+    const ctxText = savedContext(api);
     return {
       glyph: g,
       metrics: api.glyphs.metrics(ref.source),
       components: componentsPath(g, lookup),
       fill: api.settings.get<boolean>("glyphs.fill"),
       masks: masksOf(api).map((m) => glyphFull(m, lookup)),
-      neighbours: neighboursOf(api, g, api.settings.get<string>("glyphs.before"), api.settings.get<string>("glyphs.after")).flatMap((n) => {
+      neighbours: neighboursOf(api, g, ctxText.before, ctxText.after).flatMap((n) => {
         const other = n.name === g.name ? g : others(n.name);
         return other ? [{ path: glyphFull(other, others), x: n.x }] : [];
       }),
