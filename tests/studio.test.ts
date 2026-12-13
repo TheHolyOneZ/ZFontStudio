@@ -40,18 +40,20 @@ function backend(failure?: unknown): ProjectBackend {
   };
 }
 
-test("opening a project fills the store and starts a fresh history", async () => {
+test("opening a project fills the store, and reopening it activates the existing tab", async () => {
   const studio = createStudio({ platform: "linux", t, projectBackend: backend() });
   const opened: string[] = [];
-  studio.api.events.on("project:opened", (p) => opened.push(p.name));
+  studio.api.events.on("project:opened", (p) => opened.push(p?.name ?? ""));
   assert.equal(await studio.api.project.open("folder"), true);
   assert.deepEqual(opened, ["Fixture"]);
   const key = studio.api.keys.glyph("default", "public.default", "A");
   assert.equal(studio.api.document.get<GlyphRecord>(key)?.kind, "glyph");
   studio.api.transact({ key: "move" }, (tx) => tx.set(key, moved(tx.get<GlyphRecord>(key)!, 4)));
   assert.equal(studio.api.history.canUndo(), true);
+  const tabs = studio.api.project.tabs().map((tab) => tab.id);
   await studio.api.project.openPath("/tmp/Fixture.ufo");
-  assert.equal(studio.api.history.canUndo(), false);
+  assert.deepEqual(studio.api.project.tabs().map((tab) => tab.id), tabs);
+  assert.equal(studio.api.history.canUndo(), true);
 });
 
 test("a failing open reports the reason, remembers it and keeps the old document", async () => {

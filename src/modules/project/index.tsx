@@ -17,7 +17,17 @@ import { FontLicenceNotice, FontReportNotice } from "./FontImport.tsx";
 import { NewFontDialog, openNewFont } from "./NewFont.tsx";
 import { addRecent, parseRecent } from "./recent.ts";
 import { StartView } from "./StartView.tsx";
+import DocTabs from "./TabBar.tsx";
 import "./project.css";
+
+function cycleTab(api: StudioApi, step: number) {
+  const tabs = api.project.tabs();
+  if (tabs.length < 2) return;
+  const active = api.project.activeTab();
+  const i = tabs.findIndex((tab) => tab.id === active);
+  const next = tabs[(i + step + tabs.length) % tabs.length];
+  api.project.activateTab(next.id);
+}
 
 function baseName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
@@ -206,7 +216,7 @@ const manifest: ModuleManifest = {
   modes: ["designer", "beginner"],
   activate: (api) => {
     api.events.on("project:opened", (project) => {
-      if (!project.path) return;
+      if (!project?.path) return;
       const list = parseRecent(api.settings.get<string>("project.recent"));
       api.settings.set("project.recent", JSON.stringify(addRecent(list, { path: project.path, name: project.name, at: Date.now() })));
     });
@@ -256,7 +266,29 @@ const manifest: ModuleManifest = {
           !api.project.saving(),
         run: (api) => void api.project.save(),
       },
+      {
+        id: "project.close-tab",
+        title: "command.closeTab",
+        enabled: (api) => api.project.tabs().length > 0,
+        run: (api) => {
+          const id = api.project.activeTab();
+          if (id) void api.project.closeTab(id);
+        },
+      },
+      {
+        id: "project.next-tab",
+        title: "command.nextTab",
+        enabled: (api) => api.project.tabs().length > 1,
+        run: (api) => cycleTab(api, 1),
+      },
+      {
+        id: "project.prev-tab",
+        title: "command.prevTab",
+        enabled: (api) => api.project.tabs().length > 1,
+        run: (api) => cycleTab(api, -1),
+      },
     ],
+    tabbar: [{ id: "project.doc-tabs", component: DocTabs }],
     shortcuts: [
       { id: "project.new.keys", command: "project.new", keys: "Mod+N" },
       {
@@ -270,6 +302,9 @@ const manifest: ModuleManifest = {
         keys: "Mod+Shift+O",
       },
       { id: "project.save.keys", command: "project.save", keys: "Mod+S" },
+      { id: "project.close-tab.keys", command: "project.close-tab", keys: "Mod+W" },
+      { id: "project.next-tab.keys", command: "project.next-tab", keys: "Ctrl+Tab" },
+      { id: "project.prev-tab.keys", command: "project.prev-tab", keys: "Ctrl+Shift+Tab" },
     ],
     status: [
       { id: "project.summary", align: "start", component: ProjectStatus },

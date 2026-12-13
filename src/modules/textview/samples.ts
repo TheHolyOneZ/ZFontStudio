@@ -1,13 +1,52 @@
-export const PROOF_TEXTS: readonly string[] = [
-  "HAMBURGEFONSTIV",
-  "hamburgefonstiv",
-  "The quick brown fox jumps over the lazy dog",
-  "Sphinx of black quartz, judge my vow",
-  "AV AT AY LT LY To Tr Ty Va Vo We Yo",
-  "0123456789 +−×÷=%",
-  "ÀÉÎÕÜ àéîõü ÇçÑñ ẞß",
-  "“Quotes” ‘single’ «guillemets» (parens) [brackets]",
+const WORD_BANK: readonly string[] =
+  "the be to of and in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us".split(" ");
+
+const MARKS: readonly string[] = [
+  ".", ",", ";", ":", "!", "?", "'", "\"", "(", ")", "[", "]", "{", "}", "\\", "-", "–", "—", "…", "*", "&", "@", "#", "%", "+", "=", "<", ">", "~", "^", "`", "|", "$", "£", "€", "¥", "¢", "§", "¶", "†", "‡", "©", "®", "™", "°", "µ", "×", "÷", "±",
 ];
+
+const SENTENCE_LIMIT = 64;
+const EXTENDED_LIMIT = 32;
+
+export function proofTexts(chars: ReadonlySet<number>): string[] {
+  const has = (c: string) => [...c].every((ch) => chars.has(ch.codePointAt(0)!));
+  const run = (from: number, to: number) => {
+    let s = "";
+    for (let c = from; c <= to; c++) if (chars.has(c)) s += String.fromCodePoint(c);
+    return s;
+  };
+  const texts: string[] = [];
+
+  let sentence = "";
+  for (const w of WORD_BANK) {
+    if (!has(w)) continue;
+    const next = sentence ? `${sentence} ${w}` : w;
+    if (next.length > SENTENCE_LIMIT) break;
+    sentence = next;
+  }
+  if (sentence) texts.push(sentence);
+
+  const upper = run(65, 90);
+  if (upper) texts.push(upper);
+  const lower = run(97, 122);
+  if (lower) texts.push(lower);
+  const digits = run(48, 57);
+  if (digits) texts.push(digits);
+
+  const marks = MARKS.filter(has).join("");
+  if (marks) texts.push(marks);
+
+  let extended = "";
+  for (const c of [...chars].sort((a, b) => a - b)) {
+    if (extended.length >= EXTENDED_LIMIT) break;
+    if (c < 128) continue;
+    const ch = String.fromCodePoint(c);
+    if (/\p{L}/u.test(ch)) extended += ch;
+  }
+  if (extended) texts.push(extended);
+
+  return texts;
+}
 
 export interface SampleGlyph {
   readonly name: string;
@@ -70,4 +109,17 @@ export function withSaved(saved: readonly string[], text: string): string[] {
   const t = text.trim();
   if (!t || saved.includes(t)) return [...saved];
   return [t, ...saved].slice(0, 30);
+}
+
+export function parseLocal(raw: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return out;
+    for (const [path, list] of Object.entries(value)) {
+      if (Array.isArray(list)) out[path] = list.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+    }
+  } catch {
+  }
+  return out;
 }

@@ -2,12 +2,19 @@ import type { DocRecord } from "./model.ts";
 import type { DocumentStore } from "./store.ts";
 import { createSignal } from "../events.ts";
 
+export interface DirtySnapshot {
+  readonly saved: ReadonlyMap<string, DocRecord>;
+  readonly dirty: readonly string[];
+}
+
 export interface DirtyTracker {
   keys(): string[];
   count(): number;
   has(key: string): boolean;
   markSaved(keys: Iterable<string>): void;
   reset(): void;
+  capture(): DirtySnapshot;
+  hydrate(saved: ReadonlyMap<string, DocRecord>, dirtyKeys: Iterable<string>): void;
   subscribe(listener: () => void): () => void;
   version(): number;
 }
@@ -48,6 +55,15 @@ export function createDirtyTracker(store: DocumentStore): DirtyTracker {
       saved = new Map();
       for (const key of store.list("")) saved.set(key, store.get(key)!);
       dirty.clear();
+      signal.notify();
+    },
+    capture() {
+      return { saved: new Map(saved), dirty: [...dirty].sort() };
+    },
+    hydrate(nextSaved, keys) {
+      saved = new Map(nextSaved);
+      dirty.clear();
+      for (const key of keys) dirty.add(key);
       signal.notify();
     },
     subscribe: signal.subscribe,

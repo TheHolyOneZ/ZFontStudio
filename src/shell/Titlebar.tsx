@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Square, X } from "lucide-react";
 import type { Studio } from "../core/api.ts";
 import type { ViewContribution } from "../core/manifest.ts";
-import { useSetting, useStructure, useUnsaved } from "../ui/hooks.ts";
+import { useSetting, useStructure } from "../ui/hooks.ts";
 import { useIndicator } from "../ui/motion.ts";
 import type { Mode } from "../core/manifest.ts";
 
@@ -49,8 +49,6 @@ export function Titlebar({ studio, views, activeView, onView }: TitlebarProps) {
   const { api } = studio;
   const { t } = api;
   useStructure(api);
-  const unsaved = useUnsaved(api);
-  const project = api.project.current();
   const mac = api.platform === "mac";
   const win = getCurrentWindow();
   const tabs = useRef<HTMLElement>(null);
@@ -63,12 +61,6 @@ export function Titlebar({ studio, views, activeView, onView }: TitlebarProps) {
         <span className="titlebar-app" data-tauri-drag-region>
           {t("app.name")}
         </span>
-        {project && (
-          <span className="titlebar-project" data-tauri-drag-region>
-            {project.name}
-            {unsaved > 0 && <span className="titlebar-unsaved" role="img" aria-label={t("status.unsaved", { count: unsaved })} title={t("status.unsaved", { count: unsaved })} />}
-          </span>
-        )}
       </div>
       {views.length > 1 && (
         <nav ref={tabs} className="titlebar-views" aria-label={t("shell.views")}>

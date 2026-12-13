@@ -1085,6 +1085,8 @@
   "command.roundCoordinates": "Round coordinates",
   "command.tidyPaths": "Tidy up paths",
   "command.toggleHandles": "Show or hide handles",
+  "command.toggleAnchors": "Show or hide anchors",
+  "command.toggleEdges": "Show or hide points, handles, anchors and checks",
   "command.toggleNodes": "Show or hide points",
   "command.togglePreview": "Filled preview",
   "command.toggleSmooth": "Switch between smooth and corner",
@@ -1181,6 +1183,7 @@
   "panel.layers": "Layers",
   "setting.nodes": "Show points",
   "setting.handles": "Show handles",
+  "setting.anchors": "Show anchors",
   "transform.align": "Align and space out",
   "transform.combine": "Combine shapes",
   "transform.combineHint": "Select one shape: it is combined with the others.",
@@ -1313,6 +1316,8 @@
   "samples.none": "Texts you save show up here.",
   "samples.save": "Save the current text",
   "samples.remove": "Remove “{text}”",
+  "samples.local": "Local",
+  "samples.global": "Global",
   "setting.previewStrip": "Show a preview strip under the canvas",
   "command.togglePreviewStrip": "Show or hide the preview strip",
   "fontinfo.sections": "Sections",
@@ -1380,5 +1385,11 @@
   "about.projects": "More projects",
   "about.openFailed": "The link could not be opened in your browser.",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "Free software under the GNU General Public License, version 3."
+  "about.licence": "Free software under the GNU General Public License, version 3.",
+  "shell.tabs": "Open documents",
+  "command.closeTab": "Close Tab",
+  "command.nextTab": "Next Tab",
+  "command.prevTab": "Previous Tab",
+  "tab.close": "Close tab",
+  "tab.new": "Open or create…"
 }

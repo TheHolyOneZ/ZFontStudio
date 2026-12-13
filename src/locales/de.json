@@ -1085,6 +1085,8 @@
   "command.roundCoordinates": "Koordinaten runden",
   "command.tidyPaths": "Pfade aufräumen",
   "command.toggleHandles": "Griffe ein- oder ausblenden",
+  "command.toggleAnchors": "Anker ein- oder ausblenden",
+  "command.toggleEdges": "Punkte, Griffe, Anker und Konturprüfungen ein- oder ausblenden",
   "command.toggleNodes": "Punkte ein- oder ausblenden",
   "command.togglePreview": "Gefüllte Vorschau",
   "command.toggleSmooth": "Zwischen glatt und Ecke wechseln",
@@ -1181,6 +1183,7 @@
   "panel.layers": "Ebenen",
   "setting.nodes": "Punkte anzeigen",
   "setting.handles": "Griffe anzeigen",
+  "setting.anchors": "Anker anzeigen",
   "transform.align": "Ausrichten und verteilen",
   "transform.combine": "Formen kombinieren",
   "transform.combineHint": "Wähle eine Form: sie wird mit den übrigen kombiniert.",
@@ -1313,6 +1316,8 @@
   "samples.none": "Gespeicherte Texte erscheinen hier.",
   "samples.save": "Aktuellen Text speichern",
   "samples.remove": "„{text}“ entfernen",
+  "samples.local": "Lokal",
+  "samples.global": "Global",
   "setting.previewStrip": "Vorschauleiste unter der Zeichenfläche zeigen",
   "command.togglePreviewStrip": "Vorschauleiste ein- oder ausblenden",
   "fontinfo.sections": "Abschnitte",
@@ -1380,5 +1385,11 @@
   "about.projects": "Weitere Projekte",
   "about.openFailed": "Der Link konnte nicht im Browser geöffnet werden.",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "Freie Software unter der GNU General Public License, Version 3."
+  "about.licence": "Freie Software unter der GNU General Public License, Version 3.",
+  "shell.tabs": "Offene Dokumente",
+  "command.closeTab": "Tab schließen",
+  "command.nextTab": "Nächster Tab",
+  "command.prevTab": "Vorheriger Tab",
+  "tab.close": "Tab schließen",
+  "tab.new": "Öffnen oder erstellen…"
 }

@@ -111,7 +111,7 @@ export interface SettingContribution extends ContributionBase {
 }
 
 export interface StatusContribution extends ContributionBase {
-  readonly align: "start" | "end";
+  readonly align: "start" | "center" | "end";
   readonly component: ComponentType<SlotProps>;
 }
 
@@ -124,6 +124,10 @@ export interface OverlayContribution extends ContributionBase {
 }
 
 export interface TitlebarContribution extends ContributionBase {
+  readonly component: ComponentType<SlotProps>;
+}
+
+export interface TabbarContribution extends ContributionBase {
   readonly component: ComponentType<SlotProps>;
 }
 
@@ -167,6 +171,7 @@ export interface Contributions {
   readonly notices?: readonly NoticeContribution[];
   readonly overlays?: readonly OverlayContribution[];
   readonly titlebar?: readonly TitlebarContribution[];
+  readonly tabbar?: readonly TabbarContribution[];
   readonly featureWriters?: readonly FeatureWriterContribution[];
   readonly canvasLayers?: readonly CanvasLayerContribution[];
 }
@@ -183,4 +188,4 @@ export interface ModuleManifest {
   readonly activate?: (api: StudioApi) => void;
 }
 
-export const CONTRIBUTION_KINDS: readonly ContributionKind[] = ["views", "panels", "tools", "commands", "shortcuts", "settings", "status", "notices", "overlays", "titlebar", "featureWriters", "canvasLayers"];
+export const CONTRIBUTION_KINDS: readonly ContributionKind[] = ["views", "panels", "tools", "commands", "shortcuts", "settings", "status", "notices", "overlays", "titlebar", "tabbar", "featureWriters", "canvasLayers"];

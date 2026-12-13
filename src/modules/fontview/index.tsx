@@ -42,7 +42,10 @@ const manifest: ModuleManifest = {
       },
     ],
     overlays: [{ id: "fontview.smart-filter", component: SmartFilterDialog }],
-    shortcuts: [{ id: "fontview.show.keys", command: "fontview.show", keys: "Mod+1" }],
+    shortcuts: [
+      { id: "fontview.show.keys", command: "fontview.show", keys: "Mod+1" },
+      { id: "fontview.show.ctrl-f", command: "fontview.show", keys: "Ctrl+F" },
+    ],
     settings: [
       { id: "fontview.cell-size", title: "setting.cellSize", type: "number", default: 72, min: 40, max: 200 },
       { id: "fontview.list", title: "fontview.asList", type: "boolean", default: false, internal: true },

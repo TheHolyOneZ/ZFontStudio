@@ -986,6 +986,8 @@
   "command.roundCoordinates": "座標を丸める",
   "command.tidyPaths": "パスを整理",
   "command.toggleHandles": "ハンドルの表示切替",
+  "command.toggleAnchors": "アンカーの表示切替",
+  "command.toggleEdges": "点・ハンドル・アンカー・アウトラインチェックの表示切替",
   "command.toggleNodes": "点の表示切替",
   "command.togglePreview": "塗りプレビュー",
   "command.toggleSmooth": "スムーズとコーナーを切り替え",
@@ -1067,6 +1069,7 @@
   "panel.layers": "レイヤー",
   "setting.nodes": "点を表示",
   "setting.handles": "ハンドルを表示",
+  "setting.anchors": "アンカーを表示",
   "transform.align": "整列と等間隔",
   "transform.combine": "図形の組み合わせ",
   "transform.combineHint": "図形を 1 つ選択すると、残りと組み合わされます。",
@@ -1198,6 +1201,8 @@
   "samples.none": "保存したテキストがここに表示されます。",
   "samples.save": "現在のテキストを保存",
   "samples.remove": "「{text}」を削除",
+  "samples.local": "ローカル",
+  "samples.global": "グローバル",
   "setting.previewStrip": "キャンバスの下にプレビュー帯を表示",
   "command.togglePreviewStrip": "プレビュー帯の表示を切り替え",
   "fontinfo.sections": "セクション",
@@ -1261,5 +1266,11 @@
   "about.projects": "その他のプロジェクト",
   "about.openFailed": "ブラウザーでリンクを開けませんでした。",
   "about.copyright": "Copyright © 2026 TheHolyOneZ",
-  "about.licence": "GNU 一般公衆利用許諾書 第 3 版のもとで配布されるフリーソフトウェアです。"
+  "about.licence": "GNU 一般公衆利用許諾書 第 3 版のもとで配布されるフリーソフトウェアです。",
+  "shell.tabs": "開いているドキュメント",
+  "command.closeTab": "タブを閉じる",
+  "command.nextTab": "次のタブ",
+  "command.prevTab": "前のタブ",
+  "tab.close": "タブを閉じる",
+  "tab.new": "開くまたは新規作成…"
 }
