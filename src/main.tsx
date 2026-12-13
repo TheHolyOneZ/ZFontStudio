@@ -79,12 +79,11 @@ async function boot() {
   );
   const win = getCurrentWindow();
   await win.onCloseRequested(async (event) => {
-    const unsaved = studio.api.project.unsaved.count();
-    if (unsaved === 0) return;
+    const unsaved = studio.api.project.tabs().filter((tab) => tab.dirty > 0);
+    if (unsaved.length === 0) return;
     event.preventDefault();
-    if (!(await confirmDiscard(unsaved))) return;
-    const project = studio.api.project.current();
-    if (project) await tauriRecoveryBackend.clear(project.path).catch(() => {});
+    if (!(await confirmDiscard(unsaved.reduce((sum, tab) => sum + tab.dirty, 0)))) return;
+    await Promise.all(unsaved.map((tab) => tauriRecoveryBackend.clear(tab.path).catch(() => {})));
     await win.destroy();
   });
   await win.show();

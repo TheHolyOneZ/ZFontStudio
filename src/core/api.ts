@@ -479,7 +479,7 @@ interface DocSession {
   readonly id: string;
   readonly path: string;
   name: string;
-  records: readonly (readonly [string, DocRecord])[];
+  records: ReadonlyMap<string, DocRecord>;
   saved: Map<string, DocRecord>;
   dirtyKeys: string[];
   readonly history: History;
@@ -488,6 +488,7 @@ interface DocSession {
   master: string | null;
   view: string | null;
   recovered: RecoveryPayload | null;
+  saveFailure: SaveFailure | null;
 }
 
 export interface ProjectAccess {
@@ -510,6 +511,7 @@ export interface ProjectAccess {
   activeTab(): string | null;
   activateTab(id: string): void;
   closeTab(id: string): Promise<boolean>;
+  reload(id: string): Promise<boolean>;
 }
 
 export interface BackupSet {
@@ -869,22 +871,32 @@ export function createStudio(options: StudioOptions): Studio {
 
   const projectPath = () => store.get<ProjectRecord>(keys.project())?.path;
 
-  let opening = false;
   let switching = false;
+  let pinned = false;
+  let unwritten = false;
   const sessions: DocSession[] = [];
   let activeSession: DocSession | null = null;
   let activeHistory: History = history;
   let sessionSeq = 0;
 
+  const busy = () => pinned || activeHistory.busy();
+
+  async function settled(): Promise<void> {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+
+  function dropRecoveryTimer() {
+    if (recoveryTimer !== null) clearTimeout(recoveryTimer);
+    recoveryTimer = null;
+  }
+
   function parkActive() {
     const s = activeSession;
     if (!s) return;
-    if (recoveryTimer !== null) {
-      clearTimeout(recoveryTimer);
-      recoveryTimer = null;
-    }
+    dropRecoveryTimer();
+    if (unwritten) writeJournal();
     const cap = dirty.capture();
-    s.records = store.list("").map((k) => [k, store.get(k)!] as const);
+    s.records = new Map(store.list("").map((k) => [k, store.get(k)!] as const));
     s.saved = new Map(cap.saved);
     s.dirtyKeys = [...cap.dirty];
     s.name = store.get<ProjectRecord>(keys.project())?.name ?? s.name;
@@ -893,25 +905,46 @@ export function createStudio(options: StudioOptions): Studio {
     s.master = master.get();
     s.view = view.get();
     s.recovered = recovered;
+    s.saveFailure = lastSaveFailure;
   }
 
-  function announceOpen() {
-    events.emit("project:opened", store.get<ProjectRecord>(keys.project()));
-  }
-
-  function activateSession(s: DocSession) {
+  function showSession(s: DocSession | null) {
     switching = true;
     activeSession = s;
-    activeHistory = s.history;
-    store.replaceAll(s.records);
-    dirty.hydrate(s.saved, s.dirtyKeys);
-    recovered = s.recovered;
-    master.set(s.master);
-    glyph.set(s.glyph);
-    glyphSelection.set(s.selection);
-    view.set(s.view);
+    activeHistory = s?.history ?? createHistory(store);
+    store.replaceAll(s?.records ?? []);
+    dirty.hydrate(s?.saved ?? new Map(), s?.dirtyKeys ?? []);
+    recovered = s?.recovered ?? null;
+    lastSaveFailure = s?.saveFailure ?? null;
+    master.set(s?.master ?? null);
+    glyph.set(s?.glyph ?? null);
+    glyphSelection.set(s?.selection ?? []);
+    view.set(s?.view ?? null);
     switching = false;
+    dropRecoveryTimer();
+    unwritten = false;
+    events.emit("project:opened", store.get<ProjectRecord>(keys.project()));
+    events.emit("project:recovery", recovered);
     events.emit("project:tabsChanged", null);
+  }
+
+  function sessionOf(snap: ProjectSnapshot, id: string, keepView: string | null): DocSession {
+    const records = new Map(snapshotRecords(snap));
+    return {
+      id,
+      path: snap.path,
+      name: snap.name,
+      records,
+      saved: new Map(records),
+      dirtyKeys: [],
+      history: createHistory(store),
+      glyph: null,
+      selection: [],
+      master: snap.sources[0]?.id ?? null,
+      view: keepView,
+      recovered: null,
+      saveFailure: null,
+    };
   }
 
   function tabs(): readonly DocTab[] {
@@ -924,56 +957,41 @@ export function createStudio(options: StudioOptions): Studio {
   }
 
   function activateTab(id: string): void {
+    if (busy()) {
+      void settled().then(() => activateTab(id));
+      return;
+    }
     const s = sessions.find((s) => s.id === id);
     if (!s || s === activeSession) return;
     parkActive();
-    activateSession(s);
-    announceOpen();
-    events.emit("project:recovery", recovered);
+    showSession(s);
   }
 
   async function closeTab(id: string): Promise<boolean> {
-    const i = sessions.findIndex((s) => s.id === id);
+    await settled();
+    const s = sessions.find((s) => s.id === id);
+    if (!s) return false;
+    const unsaved = () => (s === activeSession ? dirty.count() : s.dirtyKeys.length);
+    if (unsaved() > 0) {
+      activateTab(id);
+      if (options.projectBackend?.confirmDiscard && !(await options.projectBackend.confirmDiscard(unsaved()))) return false;
+      await settled();
+    }
+    const i = sessions.indexOf(s);
     if (i < 0) return false;
-    const s = sessions[i];
-    const isActive = s === activeSession;
-    const unsaved = isActive ? dirty.count() : s.dirtyKeys.length;
-    if (unsaved > 0 && options.projectBackend?.confirmDiscard && !(await options.projectBackend.confirmDiscard(unsaved))) return false;
+    const discarded = unsaved() > 0;
     sessions.splice(i, 1);
-    if (!isActive) {
-      events.emit("project:tabsChanged", null);
-      return true;
-    }
-    if (sessions.length === 0) {
-      activeSession = null;
-      switching = true;
-      store.replaceAll([]);
-      dirty.reset();
-      activeHistory = createHistory(store);
-      recovered = null;
-      glyph.set(null);
-      glyphSelection.set([]);
-      master.set(null);
-      switching = false;
-      lastSaveFailure = null;
-      announceOpen();
-      events.emit("project:recovery", null);
-      events.emit("project:tabsChanged", null);
-      return true;
-    }
-    const next = sessions[Math.min(i, sessions.length - 1)];
-    parkActive();
-    activateSession(next);
-    announceOpen();
-    events.emit("project:recovery", recovered);
+    if (s === activeSession) showSession(sessions[Math.min(i, sessions.length - 1)] ?? null);
+    else events.emit("project:tabsChanged", null);
+    if (discarded) await options.recoveryBackend?.clear(s.path).catch(() => {});
     return true;
   }
 
-  function writeRecovery() {
-    recoveryTimer = null;
+  function writeJournal() {
+    unwritten = false;
     const project = projectPath();
     const backend = options.recoveryBackend;
-    if (!project || !backend || opening) return;
+    if (!project || !backend) return;
     const current = dirty.keys().map((key) => [key, store.get(key) ?? null] as const);
     const pending = recovered ? recovered.records.filter(([key]) => !dirty.has(key)) : [];
     const records = [...pending, ...current];
@@ -984,70 +1002,92 @@ export function createStudio(options: StudioOptions): Studio {
     void backend.write(project, { format: 1, savedAt: Date.now(), records }).catch(() => {});
   }
 
-  dirty.subscribe(() => {
-    if (!options.recoveryBackend || recoveryTimer !== null) return;
-    recoveryTimer = setTimeout(writeRecovery, recoveryDelay);
+  function scheduleJournal() {
+    if (!options.recoveryBackend || switching) return;
+    unwritten = true;
+    recoveryTimer ??= setTimeout(() => {
+      recoveryTimer = null;
+      writeJournal();
+    }, recoveryDelay);
+  }
+
+  dirty.subscribe(scheduleJournal);
+  store.subscribe((changed) => {
+    if (changed.some(dirty.has)) scheduleJournal();
   });
+
+  async function readRecovery(path: string): Promise<RecoveryPayload | null> {
+    const found = options.recoveryBackend ? await options.recoveryBackend.read(path).catch(() => null) : null;
+    return found && found.format === 1 && found.records.length > 0 ? found : null;
+  }
+
+  function failOpen(path: string, e: unknown): false {
+    lastFailure = toFailure(path, e);
+    events.emit("project:failed", lastFailure);
+    return false;
+  }
 
   async function openPath(path: string): Promise<boolean> {
     if (!options.projectBackend) return false;
-    const existing = sessions.find((s) => s.path === path);
+    const opened = (p: string) => sessions.find((s) => s.path === p);
+    const existing = opened(path);
     if (existing) {
-      if (existing !== activeSession) {
-        parkActive();
-        activateSession(existing);
-        announceOpen();
-        events.emit("project:recovery", recovered);
-      }
+      activateTab(existing.id);
       return true;
     }
-    opening = true;
     try {
       const snap = await options.projectBackend.load(path);
-      if (recoveryTimer !== null) {
-        clearTimeout(recoveryTimer);
-        recoveryTimer = null;
-      }
-      parkActive();
-      const session: DocSession = {
-        id: `tab-${++sessionSeq}`,
-        path: snap.path,
-        name: snap.name,
-        records: [],
-        saved: new Map(),
-        dirtyKeys: [],
-        history: createHistory(store),
-        glyph: null,
-        selection: [],
-        master: snap.sources[0]?.id ?? null,
-        view: null,
-        recovered: null,
-      };
-      sessions.push(session);
-      store.replaceAll(snapshotRecords(snap));
-      dirty.reset();
-      activeSession = session;
-      activeHistory = session.history;
-      glyph.set(null);
-      glyphSelection.set([]);
-      master.set(session.master);
-      view.set(null);
+      const found = await readRecovery(snap.path);
+      await settled();
       lastFailure = null;
-      lastSaveFailure = null;
-      announceOpen();
-      recovered = null;
-      const found = options.recoveryBackend ? await options.recoveryBackend.read(snap.path).catch(() => null) : null;
-      recovered = session.recovered = found && found.format === 1 && found.records.length > 0 ? found : null;
-      events.emit("project:recovery", recovered);
-      events.emit("project:tabsChanged", null);
+      const same = opened(snap.path);
+      if (same) {
+        activateTab(same.id);
+        return true;
+      }
+      const session = sessionOf(snap, `tab-${++sessionSeq}`, null);
+      session.recovered = found;
+      parkActive();
+      sessions.push(session);
+      showSession(session);
       return true;
     } catch (e) {
-      lastFailure = toFailure(path, e);
-      events.emit("project:failed", lastFailure);
-      return false;
-    } finally {
-      opening = false;
+      return failOpen(path, e);
     }
+  }
+
+  async function reload(id: string): Promise<boolean> {
+    const before = sessions.find((s) => s.id === id);
+    if (!before || !options.projectBackend) return false;
+    try {
+      const snap = await options.projectBackend.load(before.path);
+      const found = await readRecovery(snap.path);
+      await settled();
+      const i = sessions.indexOf(before);
+      if (i < 0) return false;
+      const active = before === activeSession;
+      const session = sessionOf(snap, id, active ? view.get() : before.view);
+      session.recovered = found;
+      sessions[i] = session;
+      lastFailure = null;
+      if (active) showSession(session);
+      else events.emit("project:tabsChanged", null);
+      return true;
+    } catch (e) {
+      return failOpen(before.path, e);
+    }
+  }
+
+  function markParkedSaved(s: DocSession, written: ReadonlyMap<string, DocRecord | undefined>) {
+    const done = new Set<string>();
+    for (const [key, record] of written) {
+      if (s.records.get(key) !== record) continue;
+      if (record === undefined) s.saved.delete(key);
+      else s.saved.set(key, record);
+      done.add(key);
+    }
+    s.dirtyKeys = s.dirtyKeys.filter((key) => !done.has(key));
+    events.emit("project:tabsChanged", null);
   }
 
   async function save(): Promise<boolean> {
@@ -1061,17 +1101,25 @@ export function createStudio(options: StudioOptions): Studio {
       return false;
     }
     const snapshot = new Map(plan.keys.map((key) => [key, store.get(key)] as const));
+    const session = activeSession;
+    const settle = (failure: SaveFailure | null) => {
+      if (session === activeSession) lastSaveFailure = failure;
+      else if (session) session.saveFailure = failure;
+    };
     saving = true;
     try {
       const summary = await backend.save(plan.request);
-      dirty.markSaved([...snapshot].filter(([key, record]) => store.get(key) === record).map(([key]) => key));
-      lastSaveFailure = null;
-      if (dirty.count() === 0) await options.recoveryBackend?.clear(project).catch(() => {});
+      const active = session === activeSession;
+      if (active) dirty.markSaved([...snapshot].filter(([key, record]) => store.get(key) === record).map(([key]) => key));
+      else if (session) markParkedSaved(session, snapshot);
+      settle(null);
+      if ((active ? dirty.count() : session?.dirtyKeys.length) === 0) await options.recoveryBackend?.clear(project).catch(() => {});
       events.emit("project:saved", summary);
       return true;
     } catch (e) {
-      lastSaveFailure = toSaveFailure(e);
-      events.emit("project:saveFailed", lastSaveFailure);
+      const failure = toSaveFailure(e);
+      settle(failure);
+      events.emit("project:saveFailed", failure);
       return false;
     } finally {
       saving = false;
@@ -1180,12 +1228,14 @@ export function createStudio(options: StudioOptions): Studio {
     settleExport(null, null);
     events.emit("export:started", kind);
     try {
+      pinned = true;
       const defined = await definedFeatures();
       const request = withGeneratedFeatures(plan.request, defined);
       const instances =
         kind === "instancesTtf" || kind === "instancesOtf"
           ? buildInstances(store, interpolation, glyphAccess.ordered, (sid, code) => generatedFor(sid, code, defined.get(sid) ?? new Set())).builds
           : undefined;
+      pinned = false;
       const hint = exportOptions.hint ?? false;
       const web = exportOptions.web ?? false;
       const summary = await backend.run(instances ? { ...request, kind, folder, instances, hint, web } : { ...request, kind, folder, hint, web });
@@ -1194,6 +1244,7 @@ export function createStudio(options: StudioOptions): Studio {
       events.emit("export:done", summary);
       return true;
     } catch (e) {
+      pinned = false;
       exporting = null;
       settleExport(null, toExportFailure(e));
       events.emit("export:failed", exportFailure!);
@@ -1436,6 +1487,7 @@ export function createStudio(options: StudioOptions): Studio {
       activeTab: () => activeSession?.id ?? null,
       activateTab,
       closeTab,
+      reload,
       async discardRecovery() {
         const project = projectPath();
         recovered = null;
@@ -1448,10 +1500,11 @@ export function createStudio(options: StudioOptions): Studio {
       },
       async restoreBackup(id) {
         const project = projectPath();
-        if (!project || !options.backupBackend) return false;
+        const tab = activeSession;
+        if (!project || !tab || !options.backupBackend) return false;
         await options.backupBackend.restore(project, id);
         await options.recoveryBackend?.clear(project).catch(() => {});
-        return api.project.openPath(project);
+        return reload(tab.id);
       },
     },
   };

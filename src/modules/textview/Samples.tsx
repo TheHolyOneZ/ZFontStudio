@@ -99,16 +99,16 @@ export function Samples({ api }: SlotProps) {
           <>
             {saved.length === 0 && <p className="tv-samples-empty">{api.t("samples.none")}</p>}
             <ul className="tv-samples-list">
-          {saved.map((t) => (
-            <li key={t} className="tv-sample-saved">
-              <button type="button" className={`tv-sample${t === text ? " is-current" : ""}`} title={t} onClick={() => use(t)}>
-                {t}
-              </button>
-              <button type="button" className="tv-sample-remove" aria-label={api.t("samples.remove", { text: t })} onClick={() => store(saved.filter((s) => s !== t))}>
-                <X size={12} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
+              {saved.map((t) => (
+                <li key={t} className="tv-sample-saved">
+                  <button type="button" className={`tv-sample${t === text ? " is-current" : ""}`} title={t} onClick={() => use(t)}>
+                    {t}
+                  </button>
+                  <button type="button" className="tv-sample-remove" aria-label={api.t("samples.remove", { text: t })} onClick={() => store(saved.filter((s) => s !== t))}>
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
             </ul>
             <button type="button" className="tv-samples-save" disabled={!text.trim() || saved.includes(text.trim())} onClick={() => store(withSaved(saved, text))}>
               {api.t("samples.save")}

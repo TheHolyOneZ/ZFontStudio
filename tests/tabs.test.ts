@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createStudio, type ProjectBackend } from "../src/core/api.ts";
+import { createStudio, type ProjectBackend, type RecoveryBackend, type RecoveryPayload, type SaveSummary } from "../src/core/api.ts";
 import type { ProjectSnapshot } from "../src/core/document/snapshot.ts";
 import type { GlyphRecord } from "../src/core/document/model.ts";
 import { glyph, moved } from "./fixtures.ts";
@@ -158,4 +158,142 @@ test("each tab remembers its own view and a new font opens on the default one", 
   assert.equal(api.activeView()?.id, "v.glyph", "the first tab keeps the view it was left on");
   api.project.activateTab(beta.id);
   assert.equal(api.activeView()?.id, "v.font", "the second tab keeps its own view");
+});
+
+interface Disk {
+  x: number;
+}
+
+function movable(disk: Disk): ProjectBackend {
+  const load = async (path: string) => {
+    const base = snap(path, path);
+    const { kind: _kind, ...shifted } = moved(glyph("A"), disk.x);
+    return { ...base, sources: [{ ...base.sources[0], layers: [{ name: "public.default", isDefault: true, lib: {}, glyphs: [shifted] }] }] };
+  };
+  return { pick: async () => null, load };
+}
+
+const xOf = (studio: ReturnType<typeof createStudio>) => studio.api.document.get<GlyphRecord>(A_KEY)!.contours[0].points[0].x;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function journal() {
+  const files = new Map<string, RecoveryPayload>();
+  const recoveryBackend: RecoveryBackend = {
+    read: async (path) => files.get(path) ?? null,
+    write: async (path, payload) => void files.set(path, payload),
+    clear: async (path) => void files.delete(path),
+  };
+  return { files, recoveryBackend };
+}
+
+const journaledX = (payload: RecoveryPayload | undefined) => (payload?.records[0]?.[1] as GlyphRecord | undefined)?.contours[0].points[0].x;
+
+test("restoring a backup loads the restored font into its tab", async () => {
+  const disk = { x: 0 };
+  const studio = createStudio({
+    platform: "linux",
+    t,
+    projectBackend: movable(disk),
+    backupBackend: { list: async () => [], restore: async () => (disk.x = 50) },
+  });
+  await studio.api.project.openPath(A_PATH);
+  editA(studio);
+  assert.equal(await studio.api.project.restoreBackup("one"), true);
+  assert.equal(xOf(studio), 50);
+  assert.equal(studio.api.project.tabs().length, 1);
+  assert.equal(studio.api.project.unsaved.count(), 0);
+  assert.equal(studio.api.history.canUndo(), false);
+});
+
+test("a background tab can be reloaded without leaving the active one", async () => {
+  const disk = { x: 0 };
+  const studio = createStudio({ platform: "linux", t, projectBackend: movable(disk) });
+  await studio.api.project.openPath(A_PATH);
+  await studio.api.project.openPath(B_PATH);
+  disk.x = 50;
+  const [alpha, beta] = studio.api.project.tabs();
+  assert.equal(await studio.api.project.reload(alpha.id), true);
+  assert.equal(studio.api.project.activeTab(), beta.id);
+  assert.equal(xOf(studio), 0);
+  studio.api.project.activateTab(alpha.id);
+  assert.equal(xOf(studio), 50);
+  assert.equal(studio.api.project.unsaved.count(), 0);
+});
+
+test("a font opened through a file inside it stays one tab", async () => {
+  const studio = createStudio({ platform: "linux", t, projectBackend: { pick: async () => null, load: async () => snap("Alpha", A_PATH) } });
+  await studio.api.project.openPath(A_PATH);
+  editA(studio);
+  assert.equal(await studio.api.project.openPath(`${A_PATH}/metainfo.plist`), true);
+  assert.equal(studio.api.project.tabs().length, 1);
+  assert.equal(studio.api.project.unsaved.count(), 1);
+});
+
+test("leaving a tab writes its recovery journal at once, closing it unsaved removes the journal", async () => {
+  const { files, recoveryBackend } = journal();
+  const studio = createStudio({ platform: "linux", t, projectBackend: backend(async () => true), recoveryBackend, recoveryDelayMs: 60_000 });
+  await studio.api.project.openPath(A_PATH);
+  editA(studio);
+  await studio.api.project.openPath(B_PATH);
+  assert.equal(journaledX(files.get(A_PATH)), 4);
+  assert.equal(await studio.api.project.closeTab(studio.api.project.tabs()[0].id), true);
+  assert.equal(files.has(A_PATH), false);
+  assert.equal(studio.api.project.current()?.name, "Beta");
+});
+
+test("later edits to a glyph that is already unsaved reach the journal too", async () => {
+  const { files, recoveryBackend } = journal();
+  const studio = createStudio({ platform: "linux", t, projectBackend: backend(), recoveryBackend, recoveryDelayMs: 5 });
+  await studio.api.project.openPath(A_PATH);
+  editA(studio);
+  await pause(30);
+  assert.equal(journaledX(files.get(A_PATH)), 4);
+  editA(studio);
+  await pause(30);
+  assert.equal(journaledX(files.get(A_PATH)), 8);
+});
+
+test("a save that ends after switching tabs settles in the font it belongs to", async () => {
+  const pending: { done: () => void; fail: (e: unknown) => void }[] = [];
+  const save = () => new Promise<SaveSummary>((resolve, reject) => pending.push({ done: () => resolve({ written: [], removed: [], backup: null }), fail: reject }));
+  const studio = createStudio({ platform: "linux", t, projectBackend: { ...backend(), save } });
+  await studio.api.project.openPath(A_PATH);
+  await studio.api.project.openPath(B_PATH);
+  const [alpha, beta] = studio.api.project.tabs();
+
+  editA(studio);
+  const failing = studio.api.project.save();
+  studio.api.project.activateTab(alpha.id);
+  pending[0].fail({ kind: "io", path: B_PATH, message: "disk full" });
+  assert.equal(await failing, false);
+  assert.equal(studio.api.project.saveFailure(), null);
+  studio.api.project.activateTab(beta.id);
+  assert.equal(studio.api.project.saveFailure()?.kind, "io");
+
+  const saving = studio.api.project.save();
+  studio.api.project.activateTab(alpha.id);
+  pending[1].done();
+  assert.equal(await saving, true);
+  assert.deepEqual(studio.api.project.tabs().map((tab) => tab.dirty), [0, 0]);
+  studio.api.project.activateTab(beta.id);
+  assert.equal(studio.api.project.unsaved.count(), 0);
+  assert.equal(xOf(studio), 4);
+});
+
+test("switching tabs waits for a drag to end, so it never writes into another font", async () => {
+  const studio = createStudio({ platform: "linux", t, projectBackend: backend() });
+  await studio.api.project.openPath(A_PATH);
+  await studio.api.project.openPath(B_PATH);
+  const [alpha, beta] = studio.api.project.tabs();
+  const start = studio.api.document.get<GlyphRecord>(A_KEY)!;
+  const gesture = studio.api.gesture({ key: "move" });
+  gesture.update((tx) => tx.set(A_KEY, moved(start, 5)));
+  studio.api.project.activateTab(alpha.id);
+  assert.equal(studio.api.project.activeTab(), beta.id);
+  gesture.update((tx) => tx.set(A_KEY, moved(start, 9)));
+  gesture.commit();
+  await pause(80);
+  assert.equal(studio.api.project.activeTab(), alpha.id);
+  assert.equal(xOf(studio), 0);
+  assert.deepEqual(studio.api.project.tabs().map((tab) => tab.dirty), [0, 1]);
 });

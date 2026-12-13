@@ -22,6 +22,7 @@ import {
 import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, selectAll } from "./geometry.ts";
 import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
 import { ComponentDialog, canMakeComponent, askComponentName } from "./MakeComponent.tsx";
+import { edgesShown, toggleEdges } from "./edges.ts";
 import { isLocked } from "./layers.ts";
 import { LayersPanel } from "./LayersPanel.tsx";
 import { editable, editOutline, listenForPaste, outlineCommands, outlineShortcuts, selectedContours } from "./outline.ts";
@@ -224,14 +225,7 @@ const layerCommands: CommandContribution[] = [
   {
     id: "glyphs.toggle-edges",
     title: "command.toggleEdges",
-    run: (api: StudioApi) => {
-      const on =
-        api.settings.get<boolean>("glyphs.nodes") &&
-        api.settings.get<boolean>("glyphs.handles") &&
-        api.settings.get<boolean>("glyphs.anchors") &&
-        api.settings.get<boolean>("glyphs.checks");
-      for (const id of ["glyphs.nodes", "glyphs.handles", "glyphs.anchors", "glyphs.checks"]) api.settings.set(id, !on);
-    },
+    run: toggleEdges,
   },
   { id: "glyphs.toggle-preview", title: "command.togglePreview", enabled: editorActive, run: toggle("glyphs.preview") },
   { id: "glyphs.toggle-preview-strip", title: "command.togglePreviewStrip", run: toggle("glyphs.preview-strip") },
@@ -393,13 +387,7 @@ function GlyphStatus({ api }: SlotProps) {
 function GlyphEdgesStatus({ api }: SlotProps) {
   const session = sessionFor(api);
   useSyncExternalStore(session.subscribe, session.version);
-  const edgesOn = useSyncExternalStore(
-    api.settings.subscribe,
-    () =>
-      api.settings.get<boolean>("glyphs.nodes") ||
-      api.settings.get<boolean>("glyphs.handles") ||
-      api.settings.get<boolean>("glyphs.anchors"),
-  );
+  const edgesOn = useSyncExternalStore(api.settings.subscribe, () => edgesShown(api));
   if (session.mounted === 0) return null;
   const label = api.commands.shortcutLabel("glyphs.toggle-edges");
   return (
@@ -407,6 +395,7 @@ function GlyphEdgesStatus({ api }: SlotProps) {
       type="button"
       className={`status-anchor${edgesOn ? " is-on" : ""}`}
       aria-pressed={edgesOn}
+      aria-label={api.t("command.toggleEdges")}
       title={label ? `${api.t("command.toggleEdges")} (${label})` : api.t("command.toggleEdges")}
       onClick={() => void api.commands.execute("glyphs.toggle-edges")}
     >
@@ -441,6 +430,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.nodes", title: "setting.nodes", type: "boolean", default: true },
       { id: "glyphs.handles", title: "setting.handles", type: "boolean", default: true },
       { id: "glyphs.anchors", title: "setting.anchors", type: "boolean", default: true },
+      { id: "glyphs.edges-kept", title: "command.toggleEdges", type: "string", default: "", internal: true },
       { id: "glyphs.guide-letter", title: "setting.guideLetter", type: "boolean", default: true },
       { id: "glyphs.preview-strip", title: "setting.previewStrip", type: "boolean", default: true },
       { id: "glyphs.preview", title: "command.togglePreview", type: "boolean", default: false, internal: true, session: true },
