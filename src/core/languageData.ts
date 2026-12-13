@@ -143,7 +143,10 @@ export const LANGUAGE_DATA: readonly PackedLanguage[] = [
   ["mi", true, "ĀāĒēĪīŌōŪū", "BCDFJLQSVXYZbcdfjlqsvxyz"],
   ["mic", true, "ÁÉÓÚáéóúƗɨʼ", "BCDFGHRVXZbcdfghrvxz"],
   ["mk", false, "ЃЅЈЉЊЌЏАБВГДЕЖЗИКЛМНОПРСТУФХЦЧШабвгдежзиклмнопрстуфхцчшѓѕјљњќџ", ""],
+<<<<<<< HEAD
   ["ml", false, "ംഃഅആഇഈഉഊഋഌഎഏഐഒഓഔകഖഗഘങചഛജഝഞടഠഡഢണതഥദധനഩപഫബഭമയരറലളഴവശഷസഹഽാിീുൂൃൄെേൈൊോൌ്ൎ൏ൔൕൖൗ൦൧൨൩൪൫൬൭൮൯ൺൻർൽൾൿ", ""],
+=======
+>>>>>>> ZFontStudio/working
   ["mn", false, "ЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяёҮүӨө", ""],
   ["moh", false, ":AEHIKNORSTWYaehiknorstwyÀÁÈÉÌÍÒÓàáèéìíòóʼ", ""],
   ["ms", true, "", ""],
