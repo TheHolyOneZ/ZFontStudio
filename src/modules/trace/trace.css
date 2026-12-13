@@ -1,0 +1,92 @@
+.tr-bar {
+  display: grid;
+  gap: 8px;
+  justify-content: stretch;
+}
+
+.tr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 18px;
+}
+
+.tr-slider,
+.tr-select {
+  display: grid;
+  gap: 4px;
+}
+
+.tr-slider {
+  grid-template-columns: 118px auto;
+}
+
+.tr-slider .tr-label {
+  grid-column: 1 / -1;
+}
+
+.tr-slider input {
+  width: 118px;
+  accent-color: var(--slider);
+}
+
+.tr-label {
+  color: var(--text-secondary);
+  font-size: var(--fs-11);
+}
+
+.tr-value {
+  min-width: 44px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-field {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.tr-field:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+
+.tr-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 6px;
+}
+
+.tr-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  color: var(--text-secondary);
+}
+
+.tr-check input {
+  accent-color: var(--accent);
+}
+
+.tr-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tr-status {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-status-warn {
+  color: var(--warning);
+}

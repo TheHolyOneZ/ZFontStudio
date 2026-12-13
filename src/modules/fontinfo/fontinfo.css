@@ -1,0 +1,230 @@
+.fi {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 720px);
+  align-items: start;
+  justify-content: center;
+  gap: 24px;
+  overflow-y: auto;
+  background: var(--canvas);
+}
+
+.fi-inner {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  gap: 36px;
+  min-width: 0;
+  padding: 28px 24px 96px 0;
+}
+
+.fi-nav {
+  position: sticky;
+  top: 0;
+  grid-column: 1;
+  padding: 32px 0 24px 24px;
+}
+
+.fi-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--line);
+  list-style: none;
+}
+
+.fi-nav-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 5px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-align: left;
+}
+
+.fi-nav-item:hover {
+  color: var(--text-primary);
+}
+
+.fi-nav-item[aria-current="location"] {
+  color: var(--text-primary);
+}
+
+.fi-nav-item[aria-current="location"]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.fi-nav-item:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+@media (max-width: 900px) {
+  .fi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fi-nav {
+    display: none;
+  }
+
+  .fi-inner {
+    grid-column: 1;
+    padding-left: 24px;
+  }
+}
+
+.fi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fi-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fi-heading {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.fi-note {
+  margin: -4px 0 2px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.fi-warning {
+  margin: 0;
+  color: var(--warning);
+  font-size: var(--fs-12);
+}
+
+.fi-select {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.fi-select:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+
+.fi-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.fi-block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fi-block-title {
+  color: var(--text-primary);
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+
+.fi-tag {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  font-size: var(--fs-11);
+}
+
+.fi-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.fi-check input {
+  accent-color: var(--accent);
+}
+
+.fi-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fi-vertical {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fi-curve {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.fi-curve svg {
+  width: min(100%, 360px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--canvas);
+  touch-action: none;
+}
+
+.fi-curve-base {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 4;
+}
+
+.fi-curve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.fi-curve-point {
+  fill: var(--canvas);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.fi-curve-point:hover,
+.fi-curve-point:focus-visible {
+  outline: none;
+  fill: var(--accent);
+}
+
+.fi-check-start {
+  margin-left: 0;
+}

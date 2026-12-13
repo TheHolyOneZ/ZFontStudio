@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZFontStudio canvas bench</title>
+  </head>
+  <body>
+    <div class="bench">
+      <div id="stage"></div>
+      <aside class="bench-side">
+        <button id="run" type="button">Run</button>
+        <p id="status">Drags points on synthetic glyphs with each renderer and records frame times. Drop a .glif file here to add a real glyph.</p>
+        <div class="bench-results"><table id="results"></table></div>
+      </aside>
+    </div>
+    <script type="module" src="/src/bench/bench.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,318 @@
+.zs-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  transition: background-color var(--t-quick) var(--ease-out), border-color var(--t-quick) var(--ease-out),
+    color var(--t-quick) var(--ease-out), transform var(--t-quick) var(--ease-out);
+}
+
+.zs-button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.zs-button:disabled {
+  opacity: 0.5;
+}
+
+.zs-button-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.zs-button-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text-primary));
+}
+
+.zs-button-primary:not(:disabled):active {
+  background: color-mix(in srgb, var(--accent) 86%, var(--canvas));
+}
+
+.zs-button-quiet {
+  border: 1px solid var(--line-strong);
+  color: var(--text-primary);
+}
+
+.zs-button-quiet:not(:disabled):hover {
+  background: var(--e2);
+}
+
+.zs-button-quiet:not(:disabled):active {
+  background: var(--e3);
+}
+
+.zs-kbd {
+  font-family: var(--font-lead), var(--font-ui);
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+}
+
+.zs-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.zs-field-label {
+  color: var(--text-secondary);
+  font-size: var(--fs-11);
+}
+
+.zs-field-input {
+  height: 26px;
+  min-width: 0;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-12);
+}
+
+.zs-field-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.zs-field-area {
+  height: auto;
+  padding: 6px 7px;
+  resize: vertical;
+}
+
+.zs-field-input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+.zs-field-input:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+}
+
+.zs-field-input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.zs-field-input:disabled {
+  color: var(--text-disabled);
+}
+
+.zs-field-error {
+  margin: 0;
+  color: var(--error);
+  font-size: var(--fs-11);
+}
+
+.zs-field-row {
+  display: flex;
+  gap: 6px;
+}
+
+.zs-scrim {
+  position: fixed;
+  inset: var(--titlebar-h) 0 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 30px 16px 16px;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.zs-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--panel-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+
+.zs-dialog:focus {
+  outline: none;
+}
+
+.zs-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 12px 4px 18px;
+}
+
+.zs-dialog-title {
+  font-size: var(--fs-16);
+  font-weight: 600;
+}
+
+.zs-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+}
+
+.zs-dialog-close:hover {
+  background: var(--e2);
+  color: var(--text-primary);
+}
+
+.zs-dialog-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 18px 18px;
+}
+
+.zs-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.zs-dialog-field {
+  display: grid;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.zs-dialog-field .zs-field-input:not(textarea) {
+  height: 30px;
+  font-size: var(--fs-13);
+}
+
+.zs-dialog-text {
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+
+.zs-dialog-note {
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}
+
+.zs-dialog-error {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+input[type="checkbox"]:not([role="switch"]),
+input[type="radio"] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--field-bg);
+  vertical-align: -2px;
+  appearance: none;
+  transition:
+    background-color 140ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 140ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+input[type="radio"] {
+  border-radius: 50%;
+}
+
+input[type="checkbox"]:not([role="switch"])::after {
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--accent-ink);
+  border-width: 0 1.75px 1.75px 0;
+  content: "";
+  transform: rotate(45deg) scale(0);
+  transition: transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+input[type="radio"]::after {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+  content: "";
+  transform: scale(0);
+  transition: transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+input[type="checkbox"]:not([role="switch"]):hover:not(:disabled),
+input[type="radio"]:hover:not(:disabled) {
+  border-color: var(--text-tertiary);
+}
+
+input[type="checkbox"]:not([role="switch"]):checked,
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input[type="checkbox"]:not([role="switch"]):checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+input[type="radio"]:checked::after {
+  transform: scale(1);
+}
+
+input[type="checkbox"]:not([role="switch"]):indeterminate {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input[type="checkbox"]:not([role="switch"]):indeterminate::after {
+  width: 7px;
+  height: 0;
+  margin-top: 0;
+  border-width: 0 0 1.75px;
+  transform: none;
+}
+
+input[type="checkbox"]:not([role="switch"]):focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"]:not([role="switch"]):disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"]:not([role="switch"]),
+  input[type="radio"],
+  input[type="checkbox"]:not([role="switch"])::after,
+  input[type="radio"]::after {
+    transition: none;
+  }
+}

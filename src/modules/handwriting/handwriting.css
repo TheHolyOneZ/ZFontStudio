@@ -1,0 +1,50 @@
+.hw-body,
+.hw-note {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}
+
+.hw-group {
+  display: grid;
+  gap: 4px;
+  border: 0;
+}
+
+.hw-group legend {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.hw-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.hw-option[data-checked] {
+  border-color: var(--accent);
+}
+
+.hw-option input {
+  accent-color: var(--accent);
+}
+
+.hw-option .hw-note {
+  margin-left: auto;
+}
+
+.hw-error {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.zs-dialog.hw {
+  width: min(480px, 100%);
+}
