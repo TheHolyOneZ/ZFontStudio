@@ -178,58 +178,6 @@
   overflow: hidden;
 }
 
-.tool-rail {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 44px;
-  padding: 8px 6px;
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--line);
-}
-
-.tool {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-md);
-  color: var(--text-secondary);
-}
-
-.tool:hover {
-  background: var(--e1);
-  color: var(--text-primary);
-}
-
-.tool[aria-pressed="true"] {
-  color: var(--text-primary);
-}
-
-.tool-indicator {
-  border-radius: var(--r-md);
-  background: var(--e3);
-}
-
-.tool-rail[data-labelled] {
-  width: 76px;
-  gap: 4px;
-}
-
-.tool-rail[data-labelled] .tool {
-  gap: 3px;
-  width: 64px;
-  height: 52px;
-}
-
-.tool-label {
-  font-size: var(--fs-11);
-  line-height: 1.1;
-  text-align: center;
-}
-
 .panel-area {
   position: relative;
   display: flex;

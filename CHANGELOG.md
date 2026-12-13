@@ -33,21 +33,33 @@ All notable changes to ZFontStudio are documented here. The format follows
   points and handles toggles. A new "Show or hide points, handles,
   anchors and checks" command hides or shows all outline decorations —
   including the warning triangles — at once, bound to Ctrl + H and to an
-  anchor button centered in the status bar (Illustrator-style hide
-  edges). With every decoration hidden the white outline stroke is
-  hidden too, leaving just the clean filled glyph.
+  anchor button in the glyph tool strip. With every decoration hidden
+  the white outline stroke is hidden too, leaving just the clean filled
+  glyph.
 
 - **Per-font before/after text.** Each open font now remembers its own
   Before/After context text: typing in one font no longer changes what the
   other fonts show, and the text is stored per project and survives
-  restarts. The fields start blank, and canvas neighbours, the preview
-  strip and snap targets appear only for text actually typed.
+  restarts. The fields start blank, with one small clear button that
+  empties both, and canvas neighbours, the preview strip and snap targets
+  appear only for text actually typed.
 
 - **View shortcuts.** Ctrl + F switches to the font view, Ctrl + G to the
   glyph view, Ctrl + T to the text view, Ctrl + I to the info panel and
   Ctrl + C to the checks report (on the Mac ⌃I and ⌃C; on Windows and
   Linux Ctrl + C stays the copy chord, so checks keep Ctrl + 5 there).
   The existing number shortcuts (Ctrl + 1 … Ctrl + 5) still work.
+
+- **Tool icons in the glyph strip.** The tool row now lives in the glyph
+  editor's Before/After bar, centred between the fields, with compact icons
+  and circular hover and active highlights. The old side tool rail is gone
+  for good — tools are only needed while editing a glyph.
+  Modules can read the current tool list through the new `api.tools()`
+  accessor.
+
+- **Right-click finishes a pen path.** While drawing with the pen tool, a
+  right click ends the current path; the context menu only stays out of
+  the way while a path is open.
 
 ### Fixed
 

@@ -151,6 +151,7 @@ export function GlyphEditor({ api }: SlotProps) {
   const themeRef = useRef<Theme | null>(null);
   const spaceDown = useRef(false);
   const ownChange = useRef(false);
+  const penRightClick = useRef(false);
   const shownGlyph = useRef("");
   const key = useSyncExternalStore(api.glyph.subscribe, () => glyphKey(api));
   const fill = useSyncExternalStore(api.settings.subscribe, () => api.settings.get<boolean>("glyphs.fill"));
@@ -483,6 +484,7 @@ export function GlyphEditor({ api }: SlotProps) {
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    penRightClick.current = false;
     const host = hostRef.current!;
     const v = session.view;
     const g = currentGlyph(api);
@@ -493,6 +495,12 @@ export function GlyphEditor({ api }: SlotProps) {
     if (e.button === 1 || spaceDown.current) {
       interaction.current = { kind: "pan", last: s };
       host.dataset.panning = "true";
+      return;
+    }
+    if (e.button === 2 && session.pen) {
+      e.preventDefault();
+      penRightClick.current = true;
+      finishPen();
       return;
     }
     if (e.button !== 0) return;
@@ -844,6 +852,11 @@ export function GlyphEditor({ api }: SlotProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onContextMenu={(e) => {
+        const handled = penRightClick.current;
+        penRightClick.current = false;
+        if (handled || session.pen) e.preventDefault();
+      }}
       onPointerLeave={() => {
         session.cursor = null;
         session.hover = null;

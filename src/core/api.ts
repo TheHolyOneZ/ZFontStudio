@@ -641,6 +641,7 @@ export interface StudioApi {
   canvasLayers(): readonly CanvasLayerContribution[];
   canvasTool(): CanvasToolHandlers | null;
   activeTool(): ToolContribution | null;
+  tools(): readonly ToolContribution[];
   settingsList(): readonly { readonly module: ModuleManifest; readonly setting: SettingContribution }[];
   audit(): AuditReport;
   undoScope(): string | undefined;
@@ -1294,6 +1295,7 @@ export function createStudio(options: StudioOptions): Studio {
     canvasLayers: () => registry.list("canvasLayers", api.mode()),
     canvasTool: () => registry.list("tools", api.mode()).find((t) => t.id === tool.get())?.canvas ?? null,
     activeTool: () => registry.list("tools", api.mode()).find((t) => t.id === tool.get()) ?? null,
+    tools: () => registry.list("tools", api.mode()),
     settingsList: () => {
       const byId = new Map(registry.modules().map((m) => [m.id, m]));
       return registry.owned("settings", api.mode()).flatMap((o) => {
