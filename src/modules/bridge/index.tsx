@@ -148,8 +148,8 @@ const manifest: ModuleManifest = {
     });
     api.bridge.onOpen((paths) => void openFrom(api, paths[0]));
     api.bridge.onChanged((path) => {
-      const project = api.project.current();
-      if (project?.path && sameFile(project.path, path, api.platform !== "linux") && api.project.unsaved.count() === 0) void api.project.openPath(project.path);
+      const tab = api.project.tabs().find((tab) => sameFile(tab.path, path, api.platform !== "linux"));
+      if (tab?.dirty === 0) void api.project.reload(tab.id);
     });
     if (typeof window !== "undefined") window.addEventListener("focus", () => void api.bridge.refresh());
     void sync().then(async () => openFrom(api, (await api.bridge.takePending())[0]));

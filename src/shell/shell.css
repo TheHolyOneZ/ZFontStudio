@@ -370,7 +370,6 @@
   min-width: 0;
 }
 
-/* start/end groups grow equally so the center group stays truly centered */
 .status-group-start,
 .status-group-end {
   flex: 1 1 0;

@@ -142,12 +142,7 @@ const manifest: ModuleManifest = {
   contributes: {
     views: [{ id: INFO_VIEW, title: "view.info", component: FontInfo, order: 4, when: hasProject, sharedPanels: false }],
     commands: [{ id: "fontinfo.show", title: "command.showInfo", enabled: hasProject, run: (api) => api.view.set(INFO_VIEW) }],
-    shortcuts: [
-      // ⌘I on the Mac; on Windows and Linux Mod would parse as Ctrl and
-      // clash with nothing, but the chord is written out for clarity.
-      { id: "fontinfo.show.keys", command: "fontinfo.show", keys: "Mod+I", platforms: ["mac"] },
-      { id: "fontinfo.show.ctrl-i", command: "fontinfo.show", keys: "Ctrl+I", platforms: ["windows", "linux"] },
-    ],
+    shortcuts: [{ id: "fontinfo.show.keys", command: "fontinfo.show", keys: "Mod+I" }],
   },
 };
 

@@ -29,7 +29,6 @@ test("proof texts are generated from the font's own charset", () => {
   const latin = new Set<number>();
   for (const s of "the quick brown fox 0123. ABCXYZ") for (const c of s) latin.add(c.codePointAt(0)!);
   const texts = proofTexts(latin);
-  // The sentence only uses words every character of which the font can set.
   assert.ok(texts[0].length > 0);
   for (const w of texts[0].split(" ")) assert.ok([...w].every((c) => latin.has(c.codePointAt(0)!)));
   assert.ok(texts.includes("ABCXYZ"));
@@ -37,6 +36,18 @@ test("proof texts are generated from the font's own charset", () => {
   assert.ok(texts.includes("."));
   assert.ok(!texts.some((t) => t.includes("/")), "a bare slash would hijack the /glyphname syntax");
   assert.deepEqual(proofTexts(new Set<number>()), []);
+});
+
+test("the classic proof lines show up in fonts that can set them", () => {
+  const full = new Set(Array.from({ length: 95 }, (_, i) => 32 + i));
+  const texts = proofTexts(full);
+  for (const line of ["HAMBURGEFONSTIV", "The quick brown fox jumps over the lazy dog", "AV AT AY LT LY To Tr Ty Va Vo We Yo"]) assert.ok(texts.includes(line), line);
+  assert.ok(!texts.some((line) => line.startsWith("the be")));
+  assert.ok(!texts.some((line) => line.includes("«")));
+  full.delete(0x78);
+  const partial = proofTexts(full);
+  assert.ok(!partial.some((line) => line.startsWith("The quick")));
+  assert.ok(partial.some((line) => line.startsWith("the be")));
 });
 
 test("proof texts cap and sort the accented-letter run", () => {

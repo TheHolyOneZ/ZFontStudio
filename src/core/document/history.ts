@@ -70,6 +70,7 @@ export interface History {
   redoLabel(scope?: string): Label | null;
   entries(scope?: string): EntryView[];
   clear(): void;
+  busy(): boolean;
   subscribe(listener: () => void): () => void;
   version(): number;
 }
@@ -330,6 +331,7 @@ export function createHistory(store: DocumentStore, options: HistoryOptions = {}
       scopeRedo.clear();
       signal.notify();
     },
+    busy: () => gestureActive,
     subscribe: signal.subscribe,
     version: signal.version,
   };

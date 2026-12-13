@@ -1,24 +1,17 @@
-/** Common words, used to build a sentence from what the font can actually set. */
 const WORD_BANK: readonly string[] =
   "the be to of and in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us".split(" ");
 
-/**
- * Common marks, in the order proofers usually check them. The slash is
- * left out on purpose: in the text view "/name" is the glyph-reference
- * syntax, so a bare "/" would swallow whatever follows it.
- */
 const MARKS: readonly string[] = [
   ".", ",", ";", ":", "!", "?", "'", "\"", "(", ")", "[", "]", "{", "}", "\\", "-", "–", "—", "…", "*", "&", "@", "#", "%", "+", "=", "<", ">", "~", "^", "`", "|", "$", "£", "€", "¥", "¢", "§", "¶", "†", "‡", "©", "®", "™", "°", "µ", "×", "÷", "±",
 ];
 
+const PANGRAMS: readonly string[] = ["The quick brown fox jumps over the lazy dog", "Sphinx of black quartz, judge my vow"];
+
+const CLASSICS: readonly string[] = ["HAMBURGEFONSTIV", "hamburgefonstiv", ...PANGRAMS, "AV AT AY LT LY To Tr Ty Va Vo We Yo", "“Quotes” ‘single’ «guillemets» (parens) [brackets]"];
+
 const SENTENCE_LIMIT = 64;
 const EXTENDED_LIMIT = 32;
 
-/**
- * Proof texts built from the font's own charset instead of a fixed list:
- * a sentence of common words it can fully set, its upper- and lowercase
- * runs, digits, the marks it has and a capped run of accented letters.
- */
 export function proofTexts(chars: ReadonlySet<number>): string[] {
   const has = (c: string) => [...c].every((ch) => chars.has(ch.codePointAt(0)!));
   const run = (from: number, to: number) => {
@@ -26,7 +19,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
     for (let c = from; c <= to; c++) if (chars.has(c)) s += String.fromCodePoint(c);
     return s;
   };
-  const texts: string[] = [];
+  const texts = CLASSICS.filter((line) => has(line.replaceAll(" ", "")));
 
   let sentence = "";
   for (const w of WORD_BANK) {
@@ -35,8 +28,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
     if (next.length > SENTENCE_LIMIT) break;
     sentence = next;
   }
-  if (sentence) texts.push(sentence);
-  // No generated line may contain "/": the tokenizer reads "/x" as a glyph reference.
+  if (sentence && !PANGRAMS.some((line) => texts.includes(line))) texts.push(sentence);
 
   const upper = run(65, 90);
   if (upper) texts.push(upper);
@@ -51,7 +43,7 @@ export function proofTexts(chars: ReadonlySet<number>): string[] {
   let extended = "";
   for (const c of [...chars].sort((a, b) => a - b)) {
     if (extended.length >= EXTENDED_LIMIT) break;
-    if (c < 128) continue;
+    if (c < 0xc0) continue;
     const ch = String.fromCodePoint(c);
     if (/\p{L}/u.test(ch)) extended += ch;
   }
@@ -132,7 +124,6 @@ export function parseLocal(raw: string): Record<string, string[]> {
       if (Array.isArray(list)) out[path] = list.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
     }
   } catch {
-    // A damaged store just means no per-font lists.
   }
   return out;
 }
