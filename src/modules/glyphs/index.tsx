@@ -20,8 +20,8 @@ import {
   type StudioApi,
 } from "../../core/api.ts";
 import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, selectAll } from "./geometry.ts";
-import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
-import { savedContext, setContext, type ContextText } from "./context.ts";
+import { BACKGROUND, fontGuides, guidesShown, guidesValue } from "./extras.ts";
+import { CONTEXT_SETTING, savedContext, setContext, type ContextText } from "./context.ts";
 import { ComponentDialog, canMakeComponent, askComponentName } from "./MakeComponent.tsx";
 import { edgesShown, toggleEdges } from "./edges.ts";
 import { isLocked } from "./layers.ts";
@@ -86,6 +86,7 @@ function addGuide(api: StudioApi, vertical: boolean) {
     guide = vertical ? { x: cx } : { y: cy };
   }
   api.transact({ key: "edit.addGuide" }, (tx) => tx.set(key, { ...g, guidelines: [...g.guidelines, guide] }));
+  if (!guidesShown(api)) api.settings.set("glyphs.guides", true);
   const s = sessionFor(api);
   s.guide = { scope: "glyph", index: g.guidelines.length };
   s.notify();
@@ -105,7 +106,7 @@ function deleteGuide(api: StudioApi): boolean {
   const key = glyphKey(api);
   const g = currentGlyph(api);
   const ref = api.glyph.get();
-  if (!s.guide || !key || !g || !ref) return false;
+  if (!s.guide || !key || !g || !ref || !guidesShown(api)) return false;
   const { scope, index } = s.guide;
   api.transact({ key: "edit.deleteGuide" }, (tx) => {
     if (scope === "glyph") tx.set(key, { ...g, guidelines: g.guidelines.filter((_, i) => i !== index) });
@@ -215,6 +216,16 @@ function mapContours(api: StudioApi, label: TKey, change: (c: GlyphRecord["conto
 
 const toggle = (id: string) => (api: StudioApi) => void api.settings.set(id, !api.settings.get<boolean>(id));
 
+function toggleGuides(api: StudioApi) {
+  const shown = guidesShown(api);
+  if (shown) {
+    const s = sessionFor(api);
+    s.guide = null;
+    s.notify();
+  }
+  api.settings.set("glyphs.guides", !shown);
+}
+
 const layerCommands: CommandContribution[] = [
   { id: "glyphs.copy-to-background", title: "command.copyToBackground", enabled: inForeground, run: copyToBackground },
   { id: "glyphs.swap-background", title: "command.swapBackground", enabled: (api) => inForeground(api) && editable(api), run: swapBackground },
@@ -235,10 +246,10 @@ const layerCommands: CommandContribution[] = [
   { id: "glyphs.toggle-tunni", title: "command.toggleTunni", run: toggle("glyphs.tunni") },
   { id: "glyphs.add-guide", title: "command.addGuide", enabled: editorActive, run: (api) => addGuide(api, false) },
   { id: "glyphs.add-vertical-guide", title: "command.addVerticalGuide", enabled: editorActive, run: (api) => addGuide(api, true) },
-  { id: "glyphs.toggle-rulers", title: "command.toggleRulers", run: (api) => { api.settings.set("glyphs.rulers", api.settings.get<boolean>("glyphs.rulers") === false); } },
-  { id: "glyphs.toggle-guides", title: "command.toggleGuides", run: (api) => { api.settings.set("glyphs.guides", api.settings.get<boolean>("glyphs.guides") === false); } },
-  { id: "glyphs.guide-global", title: "command.guideGlobal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "glyph", run: moveGuideScope },
-  { id: "glyphs.guide-local", title: "command.guideLocal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "font", run: moveGuideScope },
+  { id: "glyphs.toggle-rulers", title: "command.toggleRulers", run: toggle("glyphs.rulers") },
+  { id: "glyphs.toggle-guides", title: "command.toggleGuides", run: toggleGuides },
+  { id: "glyphs.guide-global", title: "command.guideGlobal", enabled: (api) => editorActive(api) && guidesShown(api) && sessionFor(api).guide?.scope === "glyph", run: moveGuideScope },
+  { id: "glyphs.guide-local", title: "command.guideLocal", enabled: (api) => editorActive(api) && guidesShown(api) && sessionFor(api).guide?.scope === "font", run: moveGuideScope },
   { id: "glyphs.balance", title: "command.balance", enabled: (api) => hasCurves(api, "curve"), run: (api) => editOutline(api, "edit.balance", (g) => balanceCurves(g, selectedContours(api))) },
   { id: "glyphs.harmonize", title: "command.harmonize", enabled: (api) => hasCurves(api, "curve"), run: (api) => editOutline(api, "edit.harmonize", (g) => harmonize(g, selectedContours(api))) },
   { id: "glyphs.to-quadratic", title: "command.toQuadratic", enabled: (api) => hasCurves(api, "curve"), run: (api) => mapContours(api, "edit.toQuadratic", (c) => cubicToQuadratic(c)) },
@@ -282,38 +293,27 @@ const nudgeShortcuts: ShortcutContribution[] = DIRECTIONS.flatMap(([dir, , , key
   }),
 );
 
+function useContextText(api: StudioApi): ContextText {
+  useSyncExternalStore(api.document.subscribe, () => api.project.current()?.path ?? "");
+  return useSyncExternalStore(api.settings.subscribe, () => savedContext(api));
+}
+
 function ContextField({ api, side, label }: { api: StudioApi; side: keyof ContextText; label: TKey }) {
-  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
-  const saved = savedContext(api);
+  const text = useContextText(api);
   return (
     <label className="ge-context">
       <span>{api.t(label)}</span>
-      <input
-        className="zs-field-input"
-        spellCheck={false}
-        value={side === "before" ? saved.before : saved.after}
-        onChange={(e) => setContext(api, side, e.target.value)}
-      />
+      <input className="zs-field-input" spellCheck={false} value={text[side]} onChange={(e) => setContext(api, { [side]: e.target.value })} />
     </label>
   );
 }
 
 function ClearContext({ api }: { api: StudioApi }) {
-  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
-  const saved = savedContext(api);
-  if (saved.before === "" && saved.after === "") return null;
-  const label = api.t("editor.clear");
+  const text = useContextText(api);
+  if (!text.before && !text.after) return null;
+  const label = api.t("editor.clearContext");
   return (
-    <button
-      type="button"
-      className="ge-clear"
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        setContext(api, "before", "");
-        setContext(api, "after", "");
-      }}
-    >
+    <button type="button" className="ge-clear" aria-label={label} title={label} onClick={() => setContext(api, { before: "", after: "" })}>
       <X size={12} aria-hidden="true" />
     </button>
   );
@@ -467,7 +467,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.guide-letter", title: "setting.guideLetter", type: "boolean", default: true },
       { id: "glyphs.preview-strip", title: "setting.previewStrip", type: "boolean", default: true },
       { id: "glyphs.preview", title: "command.togglePreview", type: "boolean", default: false, internal: true, session: true },
-      { id: "glyphs.context-map", title: "editor.before", type: "string", default: "", internal: true },
+      { id: CONTEXT_SETTING, title: "editor.before", type: "string", default: "{}", internal: true },
       { id: "glyphs.snap", title: "setting.snap", type: "boolean", default: true },
       { id: "glyphs.background", title: "setting.background", type: "boolean", default: true },
       { id: "glyphs.tunni", title: "setting.tunni", type: "boolean", default: false },
@@ -575,7 +575,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.zoom-in.shift-plus", command: "glyphs.zoom-in", keys: "Mod+Shift+Plus" },
       { id: "glyphs.zoom-out.keys", command: "glyphs.zoom-out", keys: "Mod+Minus" },
       { id: "glyphs.toggle-fill.keys", command: "glyphs.toggle-fill", keys: "Mod+Shift+F" },
-      { id: "glyphs.toggle-rulers.ctrl-r", command: "glyphs.toggle-rulers", keys: "Ctrl+R" },
+      { id: "glyphs.toggle-rulers.keys", command: "glyphs.toggle-rulers", keys: "Mod+R" },
     ],
     status: [
       { id: "glyphs.status", align: "end", component: GlyphStatus },

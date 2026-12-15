@@ -1,7 +1,18 @@
+import type { Guideline, StudioApi } from "../../core/api.ts";
 import { toFont, toScreen, type Viewport } from "./view.ts";
 import type { Theme } from "./renderer.ts";
 
 export const RULER_PX = 22;
+
+export const rulersShown = (api: StudioApi): boolean => api.settings.get<boolean>("glyphs.rulers") !== false;
+
+export function rulerGuide(axis: "x" | "y", x: number, y: number): Guideline {
+  return axis === "x" ? { y: Math.round(y) } : { x: Math.round(x) };
+}
+
+export function overRuler(x: number, y: number): boolean {
+  return x < RULER_PX || y < RULER_PX;
+}
 
 export function rulerHit(x: number, y: number): "x" | "y" | null {
   if (y < RULER_PX) return x < RULER_PX ? null : "x";

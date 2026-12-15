@@ -145,6 +145,7 @@ export class GlyphCanvas {
   readonly fill: HTMLCanvasElement;
   readonly base: HTMLCanvasElement;
   readonly overlay: HTMLCanvasElement;
+  readonly rulers: HTMLCanvasElement;
   width = 0;
   height = 0;
   dpr = 1;
@@ -154,6 +155,7 @@ export class GlyphCanvas {
     this.fill = document.createElement("canvas");
     this.base = document.createElement("canvas");
     this.overlay = document.createElement("canvas");
+    this.rulers = document.createElement("canvas");
     for (const c of this.layers()) {
       c.className = "glyph-layer";
       host.appendChild(c);
@@ -161,7 +163,7 @@ export class GlyphCanvas {
   }
 
   layers(): HTMLCanvasElement[] {
-    return [this.back, this.fill, this.base, this.overlay];
+    return [this.back, this.fill, this.base, this.overlay, this.rulers];
   }
 
   destroy() {

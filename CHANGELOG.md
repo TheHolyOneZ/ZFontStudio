@@ -4,6 +4,39 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-15
+
+Rulers on the glyph canvas, guides you pull out of them, and Before and After
+text that each font keeps for itself.
+
+### Added
+
+- **Rulers.** The glyph canvas has rulers along the top and left edge, in font
+  units, with a mark that follows the pointer. Drag down from the top ruler for
+  a horizontal guide or across from the left ruler for a vertical one. Guides
+  land on whole units. Drag a guide back onto a ruler to remove it, in one undo
+  step. Ctrl + R shows or hides the rulers (⌘ R on a Mac), and Settings has the
+  same switch. Contributed by kodebuds. (#4)
+- **Show or hide guides.** A command in the palette and a setting. Hidden
+  guides can't be picked, moved or snapped to by accident, and adding a guide
+  shows them again. Contributed by kodebuds. (#4)
+- **Right-click ends a pen path.** While drawing with the pen, a right click
+  finishes the open path, the same as Esc or Enter. Contributed by
+  kodebuds. (#4)
+
+### Changed
+
+- **Before and After text per font.** Each open font keeps its own text in the
+  two fields under the canvas, also after a restart. A small button next to
+  them empties both. With both fields empty, the preview strip still shows the
+  glyph between H and O, or n and o. Contributed by kodebuds. (#4)
+
+### Fixed
+
+- **A failed start shows what went wrong.** When ZFontStudio hit an error while
+  starting, its window never appeared and the app kept running unseen. It now
+  opens with the error and a Close button. Contributed by kodebuds. (#4)
+
 ## [0.2.0] — 2026-12-13
 
 Open several fonts at once, each in its own tab. This version also adds

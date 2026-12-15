@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RULER_PX, rulerHit, tickStep } from "../src/modules/glyphs/rulers.ts";
+import { overRuler, RULER_PX, rulerGuide, rulerHit, tickStep } from "../src/modules/glyphs/rulers.ts";
 
 test("rulerHit classifies canvas regions", () => {
   assert.equal(rulerHit(150, 150), null);
@@ -31,4 +31,18 @@ test("tickStep shrinks as zoom grows", () => {
     assert.ok(step <= prev, `step grew with zoom at ${scale}`);
     prev = step;
   }
+});
+
+test("a guide pulled from a ruler lands on whole font units", () => {
+  assert.deepEqual(rulerGuide("x", 123.4, 487.6), { y: 488 });
+  assert.deepEqual(rulerGuide("y", -12.5, 300.2), { x: -12 });
+  assert.deepEqual(rulerGuide("y", 250.49999, 0), { x: 250 });
+});
+
+test("overRuler covers both strips and the corner", () => {
+  assert.equal(overRuler(5, 5), true);
+  assert.equal(overRuler(300, RULER_PX - 1), true);
+  assert.equal(overRuler(RULER_PX - 1, 300), true);
+  assert.equal(overRuler(RULER_PX, RULER_PX), false);
+  assert.equal(overRuler(-40, 300), true);
 });
