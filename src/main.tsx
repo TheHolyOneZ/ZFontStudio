@@ -16,6 +16,8 @@ import { APP_VERSION } from "./lib/version.ts";
 
 const found = import.meta.glob<ModuleManifest>("./modules/*/index.{ts,tsx}", { eager: true, import: "default" });
 
+let shown = false;
+
 async function boot() {
   const studio = createStudio({
     version: APP_VERSION,
@@ -87,15 +89,44 @@ async function boot() {
     await win.destroy();
   });
   await win.show();
+  shown = true;
   const startup = await ipc.startupPath().catch(() => null);
   if (startup && openTarget(startup) === "font") await studio.api.fonts.start(startup);
   else if (startup) await studio.api.project.openPath(startup);
 }
 
-void boot().catch((error) => {
-  console.error("boot failed", error);
+function showBootFailure(error: unknown) {
+  let win: ReturnType<typeof getCurrentWindow> | null = null;
   try {
-    void getCurrentWindow().show();
+    win = getCurrentWindow();
   } catch {
+    win = null;
   }
+  const root = document.getElementById("root");
+  if (root) {
+    const box = document.createElement("div");
+    box.className = "boot-failed";
+    box.setAttribute("role", "alert");
+    const title = document.createElement("p");
+    title.textContent = t("shell.bootFailed");
+    const details = document.createElement("pre");
+    details.textContent = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    box.append(title, details);
+    if (win) {
+      const target = win;
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "zs-button";
+      close.textContent = t("titlebar.close");
+      close.addEventListener("click", () => void target.destroy());
+      box.append(close);
+    }
+    root.replaceChildren(box);
+  }
+  void win?.show().catch(() => {});
+}
+
+void boot().catch((error: unknown) => {
+  console.error(error);
+  if (!shown) showBootFailure(error);
 });

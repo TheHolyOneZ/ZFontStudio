@@ -4,7 +4,7 @@ import { createStudio, type ProjectBackend, type RecoveryBackend, type RecoveryP
 import type { ProjectSnapshot } from "../src/core/document/snapshot.ts";
 import type { GlyphRecord } from "../src/core/document/model.ts";
 import { glyph, moved } from "./fixtures.ts";
-import { savedContext, setContext } from "../src/modules/glyphs/context.ts";
+import { CONTEXT_SETTING, parseContextMap, savedContext, setContext, withContext } from "../src/modules/glyphs/context.ts";
 
 const t = (key: string) => key;
 
@@ -163,17 +163,31 @@ test("each tab remembers its own view and a new font opens on the default one", 
 
 test("before/after context text is remembered per font tab", async () => {
   const studio = createStudio({ platform: "linux", t, projectBackend: backend() });
-  studio.api.settings.define([{ id: "glyphs.context-map", type: "string", default: "" }]);
+  studio.api.settings.define([{ id: CONTEXT_SETTING, type: "string", default: "{}" }]);
   assert.equal(await studio.api.project.openPath(A_PATH), true);
-  setContext(studio.api, "before", "jkl");
-  setContext(studio.api, "after", "pqr");
+  setContext(studio.api, { before: "jkl" });
+  setContext(studio.api, { after: "pqr" });
   assert.equal(await studio.api.project.openPath(B_PATH), true);
   const [alpha, beta] = studio.api.project.tabs();
   assert.deepEqual(savedContext(studio.api), { before: "", after: "" }, "Beta starts without context text");
   studio.api.project.activateTab(alpha.id);
   assert.deepEqual(savedContext(studio.api), { before: "jkl", after: "pqr" }, "Alpha remembers its own text");
+  assert.equal(savedContext(studio.api), savedContext(studio.api), "the same object comes back while nothing changes");
   studio.api.project.activateTab(beta.id);
   assert.deepEqual(savedContext(studio.api), { before: "", after: "" }, "Beta still has none");
+  studio.api.project.activateTab(alpha.id);
+  setContext(studio.api, { before: "", after: "" });
+  assert.equal(studio.api.settings.get<string>(CONTEXT_SETTING), "{}", "clearing both fields drops the entry");
+});
+
+test("the stored context text survives bad values", () => {
+  assert.equal(parseContextMap("").size, 0);
+  assert.equal(parseContextMap("not json").size, 0);
+  assert.equal(parseContextMap("[[\"/a.ufo\", {\"before\": \"x\"}]]").size, 0);
+  const map = parseContextMap(JSON.stringify({ "/a.ufo": { before: "nn", after: 5 }, "/b.ufo": { before: "", after: "" }, "/c.ufo": null, "": { before: "x" } }));
+  assert.deepEqual([...map], [["/a.ufo", { before: "nn", after: "" }]]);
+  assert.equal(withContext(map, "/b.ufo", { before: "HH", after: "OO" }), JSON.stringify({ "/a.ufo": { before: "nn", after: "" }, "/b.ufo": { before: "HH", after: "OO" } }));
+  assert.equal(withContext(map, "/a.ufo", { before: "", after: "" }), "{}");
 });
 
 interface Disk {

@@ -84,32 +84,54 @@ export interface ContextText {
   readonly after: string;
 }
 
-const stashCache = new WeakMap<StudioApi, { readonly raw: string; readonly map: Map<string, ContextText> }>();
+export const CONTEXT_SETTING = "glyphs.context-map";
 
-const currentPath = (api: StudioApi): string => api.project.current()?.path ?? "";
+const NO_CONTEXT: ContextText = Object.freeze({ before: "", after: "" });
 
-function stash(api: StudioApi): Map<string, ContextText> {
-  const raw = api.settings.get<string>("glyphs.context-map");
-  const hit = stashCache.get(api);
-  if (hit?.raw === raw) return hit.map;
-  const map = new Map<string, ContextText>();
+export function parseContextMap(raw: string): ReadonlyMap<string, ContextText> {
+  const out = new Map<string, ContextText>();
   try {
-    for (const entry of JSON.parse(raw) as [string, ContextText][]) map.set(entry[0], entry[1]);
+    const value: unknown = JSON.parse(raw);
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return out;
+    for (const [path, entry] of Object.entries(value)) {
+      if (!path || entry === null || typeof entry !== "object") continue;
+      const { before, after } = entry as Record<string, unknown>;
+      const text = { before: typeof before === "string" ? before : "", after: typeof after === "string" ? after : "" };
+      if (text.before || text.after) out.set(path, text);
+    }
   } catch {
+    return out;
   }
-  stashCache.set(api, { raw, map });
+  return out;
+}
+
+export function withContext(map: ReadonlyMap<string, ContextText>, path: string, text: ContextText): string {
+  const next = new Map(map);
+  if (text.before || text.after) next.set(path, { before: text.before, after: text.after });
+  else next.delete(path);
+  return JSON.stringify(Object.fromEntries(next));
+}
+
+const parsed = new WeakMap<StudioApi, { readonly raw: string; readonly map: ReadonlyMap<string, ContextText> }>();
+
+function contextMap(api: StudioApi): ReadonlyMap<string, ContextText> {
+  const raw = api.settings.get<string>(CONTEXT_SETTING) ?? "";
+  const hit = parsed.get(api);
+  if (hit?.raw === raw) return hit.map;
+  const map = parseContextMap(raw);
+  parsed.set(api, { raw, map });
   return map;
 }
 
+const projectPath = (api: StudioApi): string => api.project.current()?.path ?? "";
+
 export function savedContext(api: StudioApi): ContextText {
-  return stash(api).get(currentPath(api)) ?? { before: "", after: "" };
+  return contextMap(api).get(projectPath(api)) ?? NO_CONTEXT;
 }
 
-export function setContext(api: StudioApi, side: keyof ContextText, value: string): void {
-  const path = currentPath(api);
+export function setContext(api: StudioApi, text: Partial<ContextText>): void {
+  const path = projectPath(api);
   if (!path) return;
-  const map = stash(api);
-  const current = map.get(path) ?? { before: "", after: "" };
-  map.set(path, { ...current, [side]: value });
-  api.settings.set("glyphs.context-map", JSON.stringify([...map]));
+  const map = contextMap(api);
+  api.settings.set(CONTEXT_SETTING, withContext(map, path, { ...(map.get(path) ?? NO_CONTEXT), ...text }));
 }

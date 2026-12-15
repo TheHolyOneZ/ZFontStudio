@@ -12,7 +12,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-9d8ff4?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.2.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
+[![Version](https://img.shields.io/badge/Version-0.3.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2b2933?style=flat-square)](#download)
 [![Languages](https://img.shields.io/badge/Languages-10-4b4570?style=flat-square)](#translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -41,7 +41,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 
 <br>
 
-> This is **version 0.2.0**. Installers for Windows,
+> This is **version 0.3.0**. Installers for Windows,
 > macOS and Linux are on [zsync.eu/zfontstudio](https://zsync.eu/zfontstudio/#download)
 > and on the [releases page](https://github.com/TheHolyOneZ/ZFontStudio/releases).
 
@@ -68,6 +68,8 @@ Both share the same themes and the same lavender accent.
 - Pen, shape, knife and measure tools, with snapping, guides, layers, Tunni
   lines and path operations (remove overlap, union, subtract, intersect,
   exclude).
+- Rulers along the top and left of the canvas. Drag a guide out of a ruler,
+  and drag it back onto the ruler to remove it.
 - Cubic and TrueType quadratic curves. Smooth points keep their handles in
   line, and closed contours turn the right way round on their own.
 - Components, anchors and accented glyphs built from them.
@@ -103,6 +105,8 @@ Both share the same themes and the same lavender accent.
 
 - Spacing with metrics keys, kerning with groups and exceptions, and kerning
   suggestions and checks.
+- Letters typed into Before and After under the canvas stand next to the glyph
+  you are drawing. Each font keeps its own.
 - A text view that sets your text straight from the font as you edit, with
   spacing, kerning and waterfall modes, proofing strings that fit the font, and
   your own saved texts, shared or kept per font.

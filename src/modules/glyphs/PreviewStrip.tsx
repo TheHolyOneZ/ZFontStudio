@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { SlotProps } from "../../core/api.ts";
+import type { GlyphRecord, SlotProps, StudioApi } from "../../core/api.ts";
 import { glyphPath } from "../../ui/glyphPath.ts";
 import { useRevision } from "../../ui/hooks.ts";
 import { neighboursOf, savedContext } from "./context.ts";
@@ -8,10 +8,23 @@ import { currentGlyph } from "./session.ts";
 const HEIGHT = 84;
 const PAD = 14;
 
+export function contextFor(api: StudioApi, g: GlyphRecord): [string, string] {
+  const ref = api.glyph.get();
+  const layer = ref ? api.glyphs.defaultLayer(ref.source) : null;
+  if (!ref || !layer) return ["", ""];
+  const has = (name: string) => api.glyphs.lookup(ref.source, layer)(name) !== undefined;
+  const c = g.unicodes[0] !== undefined ? String.fromCodePoint(g.unicodes[0]) : "";
+  if (/\p{Ll}/u.test(c) && has("n") && has("o")) return ["nno", "onn"];
+  if (has("H") && has("O")) return ["HHO", "OHH"];
+  if (has("n") && has("o")) return ["nno", "onn"];
+  return ["", ""];
+}
+
 export function PreviewStrip({ api }: SlotProps) {
   const glyph = useSyncExternalStore(api.document.subscribe, () => currentGlyph(api));
   const revision = useRevision(api);
-  const ctxVersion = useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
+  useSyncExternalStore(api.document.subscribe, () => api.project.current()?.path ?? "");
+  const typed = useSyncExternalStore(api.settings.subscribe, () => savedContext(api));
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -38,7 +51,7 @@ export function PreviewStrip({ api }: SlotProps) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const m = api.glyphs.metrics(ref.source);
-    const { before: b, after: a } = savedContext(api);
+    const [b, a] = typed.before || typed.after ? [typed.before, typed.after] : contextFor(api, glyph);
     const placed = [{ name: glyph.name, x: 0 }, ...neighboursOf(api, glyph, b, a)];
     const lookup = api.glyphs.lookup(ref.source, layer);
     const left = Math.min(...placed.map((p) => p.x));
@@ -62,7 +75,7 @@ export function PreviewStrip({ api }: SlotProps) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = accent;
     ctx.fillRect(Math.round(ox), HEIGHT - 6, Math.max(2, Math.round(glyph.width * scale)), 2);
-  }, [api, glyph, revision, ctxVersion, width]);
+  }, [api, glyph, revision, typed, width]);
 
   if (!glyph) return null;
   return (

@@ -113,7 +113,9 @@ function infinite(ctx: CanvasRenderingContext2D, v: Viewport, l: Line, width: nu
   ctx.lineTo(sx + dx * far, sy + dy * far);
 }
 
-export function drawGuides(ctx: CanvasRenderingContext2D, v: Viewport, glyphGuides: readonly Guideline[], font: readonly Guideline[], theme: Theme, width: number, height: number, active: GuideRef | null) {
+export const guidesShown = (api: StudioApi): boolean => api.settings.get<boolean>("glyphs.guides") !== false;
+
+export function drawGuides(ctx: CanvasRenderingContext2D, v: Viewport, glyphGuides: readonly Guideline[], font: readonly Guideline[], theme: Theme, width: number, height: number, active: GuideRef | null, inset = 0) {
   const one = (g: Guideline, color: string, on: boolean) => {
     ctx.strokeStyle = color;
     ctx.globalAlpha = on ? 1 : 0.55;
@@ -128,7 +130,7 @@ export function drawGuides(ctx: CanvasRenderingContext2D, v: Viewport, glyphGuid
       ctx.fillStyle = color;
       ctx.font = `10px ${theme.font}`;
       ctx.textBaseline = "bottom";
-      ctx.fillText(g.name, l.angle === 90 ? sx + 4 : 6, l.angle === 90 ? 14 : sy - 3);
+      ctx.fillText(g.name, l.angle === 90 ? sx + 4 : inset + 6, l.angle === 90 ? inset + 14 : sy - 3);
     }
   };
   font.forEach((g, i) => one(g, theme.warning, active?.scope === "font" && active.index === i));
