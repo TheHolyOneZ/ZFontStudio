@@ -78,3 +78,38 @@ export function zonesOf(api: StudioApi, source: string): [number, number][] {
   }
   return out;
 }
+
+export interface ContextText {
+  readonly before: string;
+  readonly after: string;
+}
+
+const stashCache = new WeakMap<StudioApi, { readonly raw: string; readonly map: Map<string, ContextText> }>();
+
+const currentPath = (api: StudioApi): string => api.project.current()?.path ?? "";
+
+function stash(api: StudioApi): Map<string, ContextText> {
+  const raw = api.settings.get<string>("glyphs.context-map");
+  const hit = stashCache.get(api);
+  if (hit?.raw === raw) return hit.map;
+  const map = new Map<string, ContextText>();
+  try {
+    for (const entry of JSON.parse(raw) as [string, ContextText][]) map.set(entry[0], entry[1]);
+  } catch {
+  }
+  stashCache.set(api, { raw, map });
+  return map;
+}
+
+export function savedContext(api: StudioApi): ContextText {
+  return stash(api).get(currentPath(api)) ?? { before: "", after: "" };
+}
+
+export function setContext(api: StudioApi, side: keyof ContextText, value: string): void {
+  const path = currentPath(api);
+  if (!path) return;
+  const map = stash(api);
+  const current = map.get(path) ?? { before: "", after: "" };
+  map.set(path, { ...current, [side]: value });
+  api.settings.set("glyphs.context-map", JSON.stringify([...map]));
+}

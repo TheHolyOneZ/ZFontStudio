@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Anchor, MousePointer2, PenTool } from "lucide-react";
+import { Anchor, MousePointer2, PenTool, X } from "lucide-react";
 import {
   balanceCurves,
   cubicToQuadratic,
@@ -21,6 +21,7 @@ import {
 } from "../../core/api.ts";
 import { backgroundWith, deleteSelection, itemsOf, moveSelection, parseRef, selectAll } from "./geometry.ts";
 import { BACKGROUND, fontGuides, guidesValue } from "./extras.ts";
+import { savedContext, setContext, type ContextText } from "./context.ts";
 import { ComponentDialog, canMakeComponent, askComponentName } from "./MakeComponent.tsx";
 import { edgesShown, toggleEdges } from "./edges.ts";
 import { isLocked } from "./layers.ts";
@@ -234,6 +235,8 @@ const layerCommands: CommandContribution[] = [
   { id: "glyphs.toggle-tunni", title: "command.toggleTunni", run: toggle("glyphs.tunni") },
   { id: "glyphs.add-guide", title: "command.addGuide", enabled: editorActive, run: (api) => addGuide(api, false) },
   { id: "glyphs.add-vertical-guide", title: "command.addVerticalGuide", enabled: editorActive, run: (api) => addGuide(api, true) },
+  { id: "glyphs.toggle-rulers", title: "command.toggleRulers", run: (api) => { api.settings.set("glyphs.rulers", api.settings.get<boolean>("glyphs.rulers") === false); } },
+  { id: "glyphs.toggle-guides", title: "command.toggleGuides", run: (api) => { api.settings.set("glyphs.guides", api.settings.get<boolean>("glyphs.guides") === false); } },
   { id: "glyphs.guide-global", title: "command.guideGlobal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "glyph", run: moveGuideScope },
   { id: "glyphs.guide-local", title: "command.guideLocal", enabled: (api) => editorActive(api) && sessionFor(api).guide?.scope === "font", run: moveGuideScope },
   { id: "glyphs.balance", title: "command.balance", enabled: (api) => hasCurves(api, "curve"), run: (api) => editOutline(api, "edit.balance", (g) => balanceCurves(g, selectedContours(api))) },
@@ -279,13 +282,40 @@ const nudgeShortcuts: ShortcutContribution[] = DIRECTIONS.flatMap(([dir, , , key
   }),
 );
 
-function ContextField({ api, setting, label }: { api: StudioApi; setting: string; label: TKey }) {
-  const value = useSetting<string>(api, setting);
+function ContextField({ api, side, label }: { api: StudioApi; side: keyof ContextText; label: TKey }) {
+  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
+  const saved = savedContext(api);
   return (
     <label className="ge-context">
       <span>{api.t(label)}</span>
-      <input className="zs-field-input" spellCheck={false} value={value} onChange={(e) => api.settings.set(setting, e.target.value)} />
+      <input
+        className="zs-field-input"
+        spellCheck={false}
+        value={side === "before" ? saved.before : saved.after}
+        onChange={(e) => setContext(api, side, e.target.value)}
+      />
     </label>
+  );
+}
+
+function ClearContext({ api }: { api: StudioApi }) {
+  useSyncExternalStore(api.settings.subscribe, () => api.settings.version());
+  const saved = savedContext(api);
+  if (saved.before === "" && saved.after === "") return null;
+  const label = api.t("editor.clear");
+  return (
+    <button
+      type="button"
+      className="ge-clear"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        setContext(api, "before", "");
+        setContext(api, "after", "");
+      }}
+    >
+      <X size={12} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -303,8 +333,11 @@ function GlyphView({ api }: SlotProps) {
         </div>
         {showPreview && <PreviewStrip api={api} />}
         <div className="ge-strip">
-          <ContextField api={api} setting="glyphs.before" label="editor.before" />
-          <ContextField api={api} setting="glyphs.after" label="editor.after" />
+          <div className="ge-strip-context">
+            <ContextField api={api} side="before" label="editor.before" />
+            <ContextField api={api} side="after" label="editor.after" />
+            <ClearContext api={api} />
+          </div>
           {locked && <span className="ge-locked">{api.t("editor.locked")}</span>}
         </div>
       </div>
@@ -434,12 +467,13 @@ const manifest: ModuleManifest = {
       { id: "glyphs.guide-letter", title: "setting.guideLetter", type: "boolean", default: true },
       { id: "glyphs.preview-strip", title: "setting.previewStrip", type: "boolean", default: true },
       { id: "glyphs.preview", title: "command.togglePreview", type: "boolean", default: false, internal: true, session: true },
-      { id: "glyphs.before", title: "editor.before", type: "string", default: "", internal: true },
-      { id: "glyphs.after", title: "editor.after", type: "string", default: "", internal: true },
+      { id: "glyphs.context-map", title: "editor.before", type: "string", default: "", internal: true },
       { id: "glyphs.snap", title: "setting.snap", type: "boolean", default: true },
       { id: "glyphs.background", title: "setting.background", type: "boolean", default: true },
       { id: "glyphs.tunni", title: "setting.tunni", type: "boolean", default: false },
       { id: "glyphs.quadratic", title: "setting.quadratic", type: "boolean", default: false },
+      { id: "glyphs.rulers", title: "setting.rulers", type: "boolean", default: true },
+      { id: "glyphs.guides", title: "setting.guides", type: "boolean", default: true },
     ],
     commands: [
       { id: "glyphs.edit", title: "command.editGlyph", enabled: hasProject, run: (api, args) => openPreferred(api, args) },
@@ -541,6 +575,7 @@ const manifest: ModuleManifest = {
       { id: "glyphs.zoom-in.shift-plus", command: "glyphs.zoom-in", keys: "Mod+Shift+Plus" },
       { id: "glyphs.zoom-out.keys", command: "glyphs.zoom-out", keys: "Mod+Minus" },
       { id: "glyphs.toggle-fill.keys", command: "glyphs.toggle-fill", keys: "Mod+Shift+F" },
+      { id: "glyphs.toggle-rulers.ctrl-r", command: "glyphs.toggle-rulers", keys: "Ctrl+R" },
     ],
     status: [
       { id: "glyphs.status", align: "end", component: GlyphStatus },
