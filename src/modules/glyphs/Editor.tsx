@@ -54,9 +54,10 @@ import {
   startsContour,
   type PenState,
 } from "./geometry.ts";
-import { neighboursOf, zonesOf } from "./context.ts";
+import { neighboursOf, savedContext, zonesOf } from "./context.ts";
 import { isLocked, layersOf, masksOf } from "./layers.ts";
 import { toggleSmoothSelection } from "./outline.ts";
+import { drawRulers, RULER_PX, rulerHit } from "./rulers.ts";
 import { componentPath, componentsPath, GlyphCanvas, glyphFull, readTheme, type Lookup, type Scene, type Theme } from "./renderer.ts";
 import { currentGlyph, glyphKey, PEN_TOOL, sessionFor, type EditorSession } from "./session.ts";
 import { fit, pan, toFont, toScreen, union, zoomAt, type Box, type Viewport } from "./view.ts";
@@ -68,6 +69,7 @@ type Interaction =
   | { kind: "marquee"; start: [number, number]; now: [number, number]; base: Set<string>; boxes: (FontBox | null)[] }
   | { kind: "pen"; gesture: Gesture; screen: [number, number]; glyph: GlyphRecord; pen: PenState; dragging: boolean }
   | { kind: "guide"; scope: "glyph" | "font"; index: number; origin: [number, number]; screen: [number, number]; list: readonly Guideline[]; gesture: Gesture | null }
+  | { kind: "ruler"; axis: "x" | "y"; guide: { x?: number; y?: number; angle?: number } }
   | { kind: "tunni"; line: TunniLine; original: GlyphRecord; gesture: Gesture | null }
   | { kind: "tool"; handlers: CanvasToolHandlers; ctx: CanvasToolContext };
 
@@ -83,7 +85,8 @@ function targetsFor(api: StudioApi, g: GlyphRecord, exclude: ReadonlySet<string>
   const below = masksOf(api).flatMap((m) => m.contours.flatMap((c) => c.points.filter((p) => p.type !== "offcurve").map((p) => [p.x, p.y] as const)));
   const layer = api.glyphs.defaultLayer(ref.source);
   const lookup = layer ? api.glyphs.lookup(ref.source, layer) : null;
-  const beside = neighboursOf(api, g, api.settings.get<string>("glyphs.before"), api.settings.get<string>("glyphs.after")).flatMap((n) => {
+  const ctxText = savedContext(api);
+  const beside = neighboursOf(api, g, ctxText.before, ctxText.after).flatMap((n) => {
     const other = n.name === g.name ? g : lookup?.(n.name);
     return (other?.contours ?? []).flatMap((c) => c.points.filter((p) => p.type !== "offcurve").map((p) => [p.x + n.x, p.y] as const));
   });
@@ -151,6 +154,7 @@ export function GlyphEditor({ api }: SlotProps) {
   const themeRef = useRef<Theme | null>(null);
   const spaceDown = useRef(false);
   const ownChange = useRef(false);
+  const penRightClick = useRef(false);
   const shownGlyph = useRef("");
   const key = useSyncExternalStore(api.glyph.subscribe, () => glyphKey(api));
   const fill = useSyncExternalStore(api.settings.subscribe, () => api.settings.get<boolean>("glyphs.fill"));
@@ -190,13 +194,15 @@ export function GlyphEditor({ api }: SlotProps) {
     const lookup = lookupFor(api);
     const base = api.glyphs.defaultLayer(ref.source);
     const others = base ? api.glyphs.lookup(ref.source, base) : lookup;
+    const ctxText = savedContext(api);
     return {
       glyph: g,
       metrics: api.glyphs.metrics(ref.source),
+      labelInset: api.settings.get<boolean>("glyphs.rulers") !== false ? RULER_PX : 0,
       components: componentsPath(g, lookup),
       fill: api.settings.get<boolean>("glyphs.fill"),
       masks: masksOf(api).map((m) => glyphFull(m, lookup)),
-      neighbours: neighboursOf(api, g, api.settings.get<string>("glyphs.before"), api.settings.get<string>("glyphs.after")).flatMap((n) => {
+      neighbours: neighboursOf(api, g, ctxText.before, ctxText.after).flatMap((n) => {
         const other = n.name === g.name ? g : others(n.name);
         return other ? [{ path: glyphFull(other, others), x: n.x }] : [];
       }),
@@ -240,13 +246,18 @@ export function GlyphEditor({ api }: SlotProps) {
       canvas.drawBase(sc, v, theme, live);
       const bctx = canvas.base.getContext("2d")!;
       bctx.setTransform(canvas.dpr, 0, 0, canvas.dpr, 0, 0);
-      const active = session.guide;
-      if (!sc.preview) drawGuides(bctx, v, sc.glyph.guidelines, fontGuides(api, ref.source), theme, canvas.width, canvas.height, active);
+      if (!sc.preview && api.settings.get<boolean>("glyphs.guides") !== false) drawGuides(bctx, v, sc.glyph.guidelines, fontGuides(api, ref.source), theme, canvas.width, canvas.height, session.guide);
+      if (it.kind === "ruler") drawGuides(bctx, v, [it.guide], [], theme, canvas.width, canvas.height, null);
     }
     if (sc.preview) {
       const top = canvas.overlay.getContext("2d")!;
       top.setTransform(1, 0, 0, 1, 0, 0);
       top.clearRect(0, 0, canvas.overlay.width, canvas.overlay.height);
+      if (api.settings.get<boolean>("glyphs.rulers") !== false) {
+        top.setTransform(canvas.dpr, 0, 0, canvas.dpr, 0, 0);
+        drawRulers(top, v, session.size[0], session.size[1], session.cursor, theme);
+        top.setTransform(1, 0, 0, 1, 0, 0);
+      }
     } else if (f.overlay || f.base) {
       const pen = session.pen;
       const penContour = pen ? sc.glyph.contours[pen.contour] : undefined;
@@ -274,6 +285,7 @@ export function GlyphEditor({ api }: SlotProps) {
         const view = v;
         custom.draw(octx, { scale: view.scale, width: canvas.width, height: canvas.height, accent: theme.accent, ink: theme.ink, font: theme.font, glyph: sc.glyph, toScreen: (x, y) => toScreen(view, x, y) });
       }
+      if (api.settings.get<boolean>("glyphs.rulers") !== false) drawRulers(octx, v, session.size[0], session.size[1], session.cursor, theme);
       octx.restore();
     }
     f.back = f.fill = f.base = f.overlay = false;
@@ -479,6 +491,7 @@ export function GlyphEditor({ api }: SlotProps) {
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    penRightClick.current = false;
     const host = hostRef.current!;
     const v = session.view;
     const g = currentGlyph(api);
@@ -489,6 +502,21 @@ export function GlyphEditor({ api }: SlotProps) {
     if (e.button === 1 || spaceDown.current) {
       interaction.current = { kind: "pan", last: s };
       host.dataset.panning = "true";
+      return;
+    }
+    if (e.button === 0 && api.settings.get<boolean>("glyphs.rulers") !== false) {
+      const strip = rulerHit(s[0], s[1]);
+      if (strip) {
+        const [rx, ry] = toFont(v, s[0], s[1]);
+        interaction.current = { kind: "ruler", axis: strip, guide: strip === "x" ? { y: ry } : { x: rx } };
+        request("all");
+        return;
+      }
+    }
+    if (e.button === 2 && session.pen) {
+      e.preventDefault();
+      penRightClick.current = true;
+      finishPen();
       return;
     }
     if (e.button !== 0) return;
@@ -680,10 +708,15 @@ export function GlyphEditor({ api }: SlotProps) {
     const s = local(e);
     const [fx, fy] = toFont(v, s[0], s[1]);
     session.cursor = [Math.round(fx), Math.round(fy)];
+    if (interaction.current.kind === "idle" && api.settings.get<boolean>("glyphs.rulers") !== false) request("overlay");
     const it = interaction.current;
     if (it.kind === "pan") {
       session.view = pan(v, s[0] - it.last[0], s[1] - it.last[1]);
       it.last = s;
+      request("all");
+    } else if (it.kind === "ruler") {
+      const [rx, ry] = toFont(v, s[0], s[1]);
+      it.guide = it.axis === "x" ? { y: ry } : { x: rx };
       request("all");
     } else if (it.kind === "drag") {
       if (!it.gesture && Math.hypot(s[0] - it.screen[0], s[1] - it.screen[1]) < 3) return;
@@ -749,6 +782,33 @@ export function GlyphEditor({ api }: SlotProps) {
     session.notify();
   }
 
+  function deleteGuideDrag(it: Extract<Interaction, { kind: "guide" }>) {
+    const ref = api.glyph.get();
+    const k = glyphKey(api);
+    if (!ref || !k || !it.gesture) return;
+    const list = it.list.filter((_, i) => i !== it.index);
+    ownChange.current = true;
+    try {
+      it.gesture.update((tx) => {
+        if (it.scope === "glyph") {
+          const g = tx.get<GlyphRecord>(k);
+          if (g) tx.set(k, { ...g, guidelines: list });
+        } else {
+          const ik = api.keys.info(ref.source);
+          const info = tx.get<InfoRecord>(ik) ?? { kind: "info", fields: {} };
+          const fields = { ...info.fields };
+          if (list.length === 0) delete fields.guidelines;
+          else fields.guidelines = guidesValue(list);
+          tx.set(ik, { ...info, fields });
+        }
+      });
+      it.gesture.commit();
+    } finally {
+      ownChange.current = false;
+    }
+    session.guide = null;
+  }
+
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     const host = hostRef.current!;
     if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
@@ -757,7 +817,23 @@ export function GlyphEditor({ api }: SlotProps) {
     delete host.dataset.panning;
     if (it.kind === "drag" && it.gesture) it.gesture.commit();
     if (it.kind === "pen") it.gesture.commit();
-    if ((it.kind === "guide" || it.kind === "tunni") && it.gesture) it.gesture.commit();
+    if (it.kind === "guide" && it.gesture) {
+      const s2 = local(e);
+      if (s2[0] < RULER_PX || s2[1] < RULER_PX) deleteGuideDrag(it);
+      else it.gesture.commit();
+    }
+    if (it.kind === "tunni" && it.gesture) it.gesture.commit();
+    if (it.kind === "ruler") {
+      const s2 = local(e);
+      const gk = glyphKey(api);
+      const gr = currentGlyph(api);
+      if (gk && gr && !rulerHit(s2[0], s2[1])) {
+        api.transact({ key: "edit.addGuide" }, (tx) => tx.set(gk, { ...gr, guidelines: [...gr.guidelines, it.guide] }));
+        session.guide = { scope: "glyph", index: gr.guidelines.length };
+        session.notify();
+      }
+      request("all");
+    }
     if (it.kind === "tool") {
       const v = session.view;
       if (v) {
@@ -840,6 +916,14 @@ export function GlyphEditor({ api }: SlotProps) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onContextMenu={(e) => {
+        const handled = penRightClick.current;
+        penRightClick.current = false;
+        if (handled || session.pen) {
+          e.preventDefault();
+          return;
+        }
+      }}
       onPointerLeave={() => {
         session.cursor = null;
         session.hover = null;
