@@ -8,7 +8,7 @@ import { openTarget } from "./core/files.ts";
 import { detectPlatform } from "./core/platform.ts";
 import type { ModuleManifest } from "./core/manifest.ts";
 import { isLocalePref, setLocalePref, t } from "./lib/i18n.ts";
-import { confirmDiscard, ipc, tauriBackupBackend, tauriBridgeBackend, tauriExportBackend, tauriFeatureBackend, tauriFileBackend, tauriFontImportBackend, tauriLinkBackend, tauriNewFontBackend, tauriOutlineBackend, tauriProjectBackend, tauriRecoveryBackend, tauriSettingsBackend } from "./lib/ipc.ts";
+import { confirmDiscard, ipc, tauriBackupBackend, tauriBridgeBackend, tauriExportBackend, tauriFeatureBackend, tauriFileBackend, tauriFontImportBackend, tauriLinkBackend, tauriMasterBackend, tauriNewFontBackend, tauriOutlineBackend, tauriProjectBackend, tauriRecoveryBackend, tauriSettingsBackend } from "./lib/ipc.ts";
 import { onSystemThemeChange, paintTheme, resolveTheme, type ThemePref } from "./lib/theme.ts";
 import { appearanceFrom } from "./lib/themeTokens.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -32,6 +32,7 @@ async function boot() {
     fileBackend: tauriFileBackend,
     linkBackend: tauriLinkBackend,
     newFontBackend: tauriNewFontBackend,
+    masterBackend: tauriMasterBackend,
     outlineBackend: tauriOutlineBackend,
     backupBackend: tauriBackupBackend,
     bridgeBackend: tauriBridgeBackend,

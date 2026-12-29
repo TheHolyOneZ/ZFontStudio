@@ -12,7 +12,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 <br>
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-9d8ff4?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.3.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
+[![Version](https://img.shields.io/badge/Version-0.4.0-6f63b8?style=flat-square)](https://zsync.eu/zfontstudio/)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2b2933?style=flat-square)](#download)
 [![Languages](https://img.shields.io/badge/Languages-10-4b4570?style=flat-square)](#translations)
 [![Built with Tauri](https://img.shields.io/badge/Built%20with-Tauri%20v2-24C8DB?style=flat-square)](https://tauri.app)
@@ -41,7 +41,7 @@ designspace sources, and export TrueType, OpenType and WOFF2 fonts.
 
 <br>
 
-> This is **version 0.3.0**. Installers for Windows,
+> This is **version 0.4.0**. Installers for Windows,
 > macOS and Linux are on [zsync.eu/zfontstudio](https://zsync.eu/zfontstudio/#download)
 > and on the [releases page](https://github.com/TheHolyOneZ/ZFontStudio/releases).
 
@@ -115,12 +115,21 @@ Both share the same themes and the same lavender accent.
 
 ### Variable fonts and interpolation
 
-- Axes, masters and instances are edited in the Info view and saved to the
-  designspace.
+- **Add a master** turns a font with one master into a variable font. The new
+  master starts as a copy, so every point has its partner. The
+  [variable font guide](docs/variable-fonts.md) goes through it step by step.
+- Axes, masters and instances are added, edited and removed in the Info view
+  and saved to the designspace.
 - Compatibility is checked live: the status bar tells you whether every glyph
   interpolates.
 - The Compare mode of the text view sets the same text in every master and
   every instance, interpolated on the fly.
+
+<p align="center">
+  <img src="docs/screenshots/add-master.png" alt="The Make a variable font dialog over the font view: the axis is Weight, Light is at 300, the new master Bold is at 700, and a line shows both positions." width="860">
+  <br>
+  <sub>Adding a Bold master to a font that only had a Light.</sub>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/compare-masters.png" alt="The text view in Compare mode: the pangram Sphinx of black quartz, judge my vow set in the ExtraLight, Regular and Black masters of Source Serif 4, then in six interpolated instances from ExtraLight to Black." width="860">
@@ -324,14 +333,14 @@ use.
 | --- | --- |
 | `src/core` | Document store, undo history, module registry, settings, shortcuts. No React, no Tauri. |
 | `src/shell` | The window frame. It renders whatever the registry holds. |
-| `src/modules` | One folder per module: font view with filters and languages, glyph editor with its transform and layers panels, shape, knife and measure tools, glyph set (add, rename, duplicate, delete), glyph info, text view with proofs, font info with vertical metrics, axes, masters and instances, feature code editor, kerning check and suggestions, accented glyphs, automatic features, interpolation status, export and export profiles, settings, workspaces, backups, palette and more. Modules only use `src/core/api.ts`. |
+| `src/modules` | One folder per module: font view with filters and languages, glyph editor with its transform and layers panels, shape, knife and measure tools, glyph set (add, rename, duplicate, delete), glyph info, text view with proofs, font info with vertical metrics, axes, masters and instances, adding masters and axes, feature code editor, kerning check and suggestions, accented glyphs, automatic features, interpolation status, export and export profiles, settings, workspaces, backups, palette and more. Modules only use `src/core/api.ts`. |
 | `src/locales` | Interface strings in ten languages. |
 | `src-tauri/crates/zfontstudio-core` | Project loading, byte-faithful saving, outlines, path booleans, export staging. |
 | `src-tauri/crates/zfontstudio-compile` | fontc, export (overlaps, flags, file names) and the CFF writer. |
 | `src-tauri/crates/zfontstudio-shape` | Shaping with harfrust. |
 | `src-tauri/crates/zsync-font-bridge` | The local link to ZFontManager: presence files, a token-checked socket or named pipe, and `zfontstudio://` links. On by default, with a switch in Settings. |
 | `src-tauri/fixtures` | Test sources, each with its licence. `fixtures/web` holds MutatorSans compiled to TTF, OTF, WOFF and WOFF2 for the font opening tests. |
-| `docs` | The scripting guide and the screenshots in this README. |
+| `docs` | The scripting guide, the variable font guide and the screenshots in this README. |
 
 ## Translations
 

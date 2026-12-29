@@ -353,35 +353,27 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building draft for v$VERSION"
 
-      - name: Refuse to touch an already-published release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Write the release text from the changelog
         run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          PUBLISHED=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq "[.[] | select(.tag_name==\"$TAG\" and .draft==false)] | length")
-          if [ "$PUBLISHED" != "0" ]; then
-            echo "::error::A published release $TAG already exists."
-            exit 1
-          fi
-
-      - name: Remove any previous draft for this tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          for ID in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name==\"$TAG\" and .draft==true) | .id"); do
-            echo "Deleting stale draft release $ID"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
-          done
+          VERSION="${{ steps.meta.outputs.version }}"
+          awk -v head="## [$VERSION]" '
+            index($0, head) == 1 { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > body.md
+          test -s body.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+          {
+            echo
+            echo "**Which file:** Windows takes the setup .exe, the .msi or the portable .zip. macOS takes the aarch64 .dmg for Apple Silicon and the x64 .dmg for Intel. Linux takes the .AppImage, .deb or .rpm. SHA256SUMS.txt lists the checksums."
+          } >> body.md
+          cat body.md
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Flatten installers into release/
+      - name: Collect installers and checksums
         run: |
           mkdir -p release
           find dist -type f \( \
@@ -393,15 +385,55 @@ jobs:
             -name '*.rpm' -o \
             -name '*-portable.zip' \
           \) -exec cp {} release/ \;
-          echo "=== release/ ==="
-          ls -lah release/
           test -n "$(ls -A release)" || { echo "::error::No installers found"; exit 1; }
+          cd release
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          ls -lah
+          cat SHA256SUMS.txt
 
-      - name: Create draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ZFontStudio ${{ steps.meta.outputs.version }}
-          draft: true
-          prerelease: false
-          files: release/*
+      - name: Remove older drafts for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name==\"$TAG\" and .draft==true) | .id" > drafts.txt
+          while read -r ID; do
+            echo "Deleting draft $ID"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
+          done < drafts.txt
+
+      - name: Move an existing tag to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          OLD=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
+            --jq ".[] | select(.ref==\"refs/tags/$TAG\") | .object.sha")
+          if [ -n "$OLD" ] && [ "$OLD" != "$GITHUB_SHA" ]; then
+            echo "Moving $TAG from $OLD to $GITHUB_SHA"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true
+          fi
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          ID=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="ZFontStudio $VERSION" \
+            -F body=@body.md \
+            -F draft=true \
+            -F prerelease=false \
+            --jq .id)
+          for FILE in release/*; do
+            NAME=$(basename "$FILE" | jq -sRr 'rtrimstr("\n") | @uri')
+            echo "Uploading $NAME"
+            gh api -X POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$NAME" \
+              -H "Content-Type: application/octet-stream" \
+              --input "$FILE" --jq .name
+          done

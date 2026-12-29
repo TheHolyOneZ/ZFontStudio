@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { documentDir, homeDir } from "@tauri-apps/api/path";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { BackupBackend, BackupSet, BridgeBackend, BridgeMessage, BridgePeer, BinaryFile, ExportBackend, ExportRequest, ExportSummary, FeaCheck, FeatureBackend, FileBackend, FontImportBackend, LinkBackend, NewFontBackend, OutlineBackend, RawPoint, FontSummary, ImportReport, ProjectBackend, RecoveryBackend, RecoveryPayload, SaveRequest, SaveSummary, TextFile } from "../core/api.ts";
+import type { BackupBackend, BackupSet, BridgeBackend, BridgeMessage, BridgePeer, BinaryFile, ExportBackend, ExportRequest, ExportSummary, FeaCheck, FeatureBackend, FileBackend, FontImportBackend, LinkBackend, MasterBackend, NewFontBackend, OutlineBackend, RawPoint, FontSummary, ImportReport, ProjectBackend, RecoveryBackend, RecoveryPayload, SaveRequest, SaveSummary, TextFile } from "../core/api.ts";
 import type { ProjectSnapshot } from "../core/document/snapshot.ts";
 import type { SettingsBackend } from "../core/settings.ts";
 import { t } from "./i18n.ts";
@@ -147,6 +147,11 @@ export const tauriNewFontBackend: NewFontBackend = {
     return typeof picked === "string" ? picked : null;
   },
   create: (folder, plan) => invoke<string>("create_font", { folder, request: plan }),
+};
+
+export const tauriMasterBackend: MasterBackend = {
+  freePath: (beside, family, style, taken) => invoke<string>("free_source_path", { beside, family, style, taken }),
+  createDesignspace: (request) => invoke<string>("create_designspace", { request }),
 };
 
 export const tauriOutlineBackend: OutlineBackend = {

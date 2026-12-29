@@ -15,7 +15,11 @@ pub enum PatchError {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct AxisEdit {
-    pub index: usize,
+    pub index: Option<usize>,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub tag: String,
     pub minimum: f64,
     pub default: f64,
     pub maximum: f64,
@@ -24,8 +28,13 @@ pub struct AxisEdit {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MasterEdit {
-    pub index: usize,
+    pub index: Option<usize>,
+    #[serde(default)]
+    pub filename: String,
+    #[serde(default)]
+    pub style_name: Option<String>,
     pub location: BTreeMap<String, f64>,
 }
 
@@ -43,6 +52,10 @@ pub struct InstanceEdit {
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Default)]
 pub struct DesignspaceEdit {
+    #[serde(default)]
+    pub base: Option<String>,
+    #[serde(default)]
+    pub keep: Vec<String>,
     pub axes: Vec<AxisEdit>,
     pub masters: Vec<MasterEdit>,
     pub instances: Vec<InstanceEdit>,
@@ -224,6 +237,21 @@ impl Patches {
         self.0.push((start, end, with));
     }
     fn apply(mut self, text: &str) -> String {
+        let deleted: Vec<(usize, usize)> = self
+            .0
+            .iter()
+            .filter(|(start, end, with)| end > start && with.is_empty())
+            .map(|(start, end, _)| (*start, *end))
+            .collect();
+        self.0.retain(|(start, end, _)| {
+            !deleted.iter().any(|&(from, to)| {
+                if start == end {
+                    from < *start && *start < to
+                } else {
+                    from <= *start && *end <= to && to - from > end - start
+                }
+            })
+        });
         self.0.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
         let mut out = text.to_string();
         for (start, end, with) in self.0 {
@@ -447,11 +475,15 @@ pub fn read_edit(text: &str) -> Result<DesignspaceEdit, PatchError> {
     let axis_nodes: Vec<&Node> = root.child("axes").map(|a| a.children_named("axis").collect()).unwrap_or_default();
     let attr = |n: &Node, k: &str| n.attr(k).map(|a| a.value.clone());
     Ok(DesignspaceEdit {
+        base: None,
+        keep: Vec::new(),
         axes: axis_nodes
             .iter()
             .enumerate()
             .map(|(index, a)| AxisEdit {
-                index,
+                index: Some(index),
+                name: attr(a, "name").unwrap_or_default(),
+                tag: attr(a, "tag").unwrap_or_default(),
                 minimum: attr_number(a, "minimum").unwrap_or(0.0),
                 default: attr_number(a, "default").unwrap_or(0.0),
                 maximum: attr_number(a, "maximum").unwrap_or(0.0),
@@ -465,7 +497,9 @@ pub fn read_edit(text: &str) -> Result<DesignspaceEdit, PatchError> {
                 s.children_named("source")
                     .enumerate()
                     .map(|(index, n)| MasterEdit {
-                        index,
+                        index: Some(index),
+                        filename: attr(n, "filename").unwrap_or_default(),
+                        style_name: attr(n, "stylename"),
                         location: instance_location(n, &axes),
                     })
                     .collect()
@@ -491,6 +525,102 @@ pub fn read_edit(text: &str) -> Result<DesignspaceEdit, PatchError> {
     })
 }
 
+fn axis_text(edit: &AxisEdit, indent: &str, style: &Style) -> String {
+    let (q, nl) = (style.quote, style.newline);
+    let mut attrs = String::new();
+    for (name, value) in [
+        ("tag", edit.tag.clone()),
+        ("name", edit.name.clone()),
+        ("minimum", number(edit.minimum)),
+        ("default", number(edit.default)),
+        ("maximum", number(edit.maximum)),
+    ] {
+        attrs.push_str(&format!(" {name}={q}{}{q}", escape_attr(&value)));
+    }
+    if edit.hidden {
+        attrs.push_str(&format!(" hidden={q}1{q}"));
+    }
+    if edit.map.is_empty() {
+        return format!("{indent}<axis{attrs}/>{nl}");
+    }
+    let maps: String = edit
+        .map
+        .iter()
+        .map(|(i, o)| format!("{indent}{}<map input={q}{}{q} output={q}{}{q}/>{nl}", style.unit, number(*i), number(*o)))
+        .collect();
+    format!("{indent}<axis{attrs}>{nl}{maps}{indent}</axis>{nl}")
+}
+
+fn source_text(edit: &MasterEdit, axes: &[(String, Vec<(f64, f64)>)], indent: &str, style: &Style) -> String {
+    let (q, nl) = (style.quote, style.newline);
+    let stem = edit.filename.rsplit('/').next().unwrap_or_default();
+    let stem = stem.strip_suffix(".ufo").unwrap_or(stem);
+    let mut attrs = format!(" filename={q}{}{q} name={q}{}{q}", escape_attr(&edit.filename), escape_attr(stem));
+    if let Some(name) = &edit.style_name {
+        attrs.push_str(&format!(" stylename={q}{}{q}", escape_attr(name)));
+    }
+    let inner = format!("{indent}{}", style.unit);
+    format!(
+        "{indent}<source{attrs}>{nl}{}{indent}</source>{nl}",
+        location_block(&edit.location, axes, &inner, style)
+    )
+}
+
+fn append_children(text: &str, p: &mut Patches, parent: &Node, block: String, style: &Style) {
+    if parent.self_closing {
+        let outer = line_indent(text, parent.start);
+        p.replace(
+            parent.tag_end - 2,
+            parent.tag_end,
+            format!(">{}{block}{outer}</{}>", style.newline, parent.name),
+        );
+    } else {
+        let at = before_close(text, parent);
+        let lead = if line_indent(text, parent.close_start).is_empty() && !text[..at].ends_with('\n') {
+            style.newline
+        } else {
+            ""
+        };
+        p.replace(at, at, format!("{lead}{block}"));
+    }
+}
+
+fn child_indent(text: &str, children: &[&Node], style: &Style) -> String {
+    children
+        .first()
+        .map(|n| line_indent(text, n.start).to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| style.unit.repeat(2))
+}
+
+fn drop_axis_uses(text: &str, p: &mut Patches, node: &Node, gone: &[String]) {
+    for child in &node.children {
+        let names_axis = matches!(child.name.as_str(), "dimension" | "axis-subset")
+            && child.attr("name").is_some_and(|a| gone.contains(&a.value));
+        if names_axis {
+            let (start, end) = element_line_span(text, child);
+            p.replace(start, end, String::new());
+        } else {
+            drop_axis_uses(text, p, child, gone);
+        }
+    }
+}
+
+pub fn new_designspace(axis: &AxisEdit, source: &MasterEdit) -> String {
+    let style = Style {
+        quote: '"',
+        unit: "  ".into(),
+        newline: "\n",
+    };
+    let axes = [(axis.name.clone(), axis.map.clone())];
+    let indent = style.unit.repeat(2);
+    format!(
+        "<?xml version='1.0' encoding='UTF-8'?>\n<designspace format=\"4.1\">\n  <axes>\n{}  </axes>\n  <sources>\n{}  </sources>\n</designspace>\n",
+        axis_text(axis, &indent, &style),
+        source_text(source, &axes, &indent, &style)
+    )
+}
+
 pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, PatchError> {
     let root = parse(text)?;
     let style = style_of(text, &root);
@@ -499,10 +629,29 @@ pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, P
     let axis_nodes: Vec<&Node> = axes_node.map(|a| a.children_named("axis").collect()).unwrap_or_default();
     let mut axes = axes_of(&root);
 
+    let mut gone = Vec::new();
+    for (i, node) in axis_nodes.iter().enumerate() {
+        if !edit.axes.iter().any(|e| e.index == Some(i)) {
+            let (start, end) = element_line_span(text, node);
+            p.replace(start, end, String::new());
+            gone.push(axes[i].0.clone());
+        }
+    }
+    if !gone.is_empty() {
+        drop_axis_uses(text, &mut p, &root, &gone);
+    }
+
+    let mut fresh_axes = String::new();
+    let axis_indent = child_indent(text, &axis_nodes, &style);
     for e in &edit.axes {
+        let Some(index) = e.index else {
+            fresh_axes.push_str(&axis_text(e, &axis_indent, &style));
+            axes.push((e.name.clone(), e.map.clone()));
+            continue;
+        };
         let node = axis_nodes
-            .get(e.index)
-            .ok_or_else(|| PatchError::OutOfRange(format!("axis {}", e.index)))?;
+            .get(index)
+            .ok_or_else(|| PatchError::OutOfRange(format!("axis {index}")))?;
         for (name, value) in [("minimum", e.minimum), ("default", e.default), ("maximum", e.maximum)] {
             if node.attr("values").is_some() && name != "default" {
                 continue;
@@ -516,7 +665,7 @@ pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, P
         if hidden_now != e.hidden {
             set_attr(&mut p, node, "hidden", if e.hidden { Some("1") } else { None }, &style);
         }
-        let old: Vec<(f64, f64)> = axes[e.index].1.clone();
+        let old: Vec<(f64, f64)> = axes[index].1.clone();
         let changed = old.len() != e.map.len()
             || old
                 .iter()
@@ -557,21 +706,51 @@ pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, P
                 };
                 p.replace(at, at, block);
             }
-            axes[e.index].1 = e.map.clone();
+            axes[index].1 = e.map.clone();
         }
     }
 
-    let source_nodes: Vec<&Node> = root
-        .child("sources")
-        .map(|s| s.children_named("source").collect())
-        .unwrap_or_default();
+    if !fresh_axes.is_empty() {
+        match axes_node {
+            Some(node) => append_children(text, &mut p, node, fresh_axes, &style),
+            None => {
+                let first = root.children.first().ok_or(PatchError::Missing("sources"))?;
+                let outer = line_indent(text, first.start);
+                let at = first.start - outer.len();
+                p.replace(at, at, format!("{outer}<axes>{nl}{fresh_axes}{outer}</axes>{nl}", nl = style.newline));
+            }
+        }
+    }
+    axes.retain(|(name, _)| !gone.contains(name));
+
+    let sources_node = root.child("sources");
+    let source_nodes: Vec<&Node> = sources_node.map(|s| s.children_named("source").collect()).unwrap_or_default();
+    for (i, node) in source_nodes.iter().enumerate() {
+        let kept = edit.masters.iter().any(|m| m.index == Some(i))
+            || node.attr("filename").is_none_or(|a| edit.keep.contains(&a.value));
+        if !kept {
+            let (start, end) = element_line_span(text, node);
+            p.replace(start, end, String::new());
+        }
+    }
+    let mut fresh_sources = String::new();
+    let source_indent = child_indent(text, &source_nodes, &style);
     for m in &edit.masters {
+        let Some(index) = m.index else {
+            fresh_sources.push_str(&source_text(m, &axes, &source_indent, &style));
+            continue;
+        };
         let node = source_nodes
-            .get(m.index)
-            .ok_or_else(|| PatchError::OutOfRange(format!("source {}", m.index)))?;
+            .get(index)
+            .ok_or_else(|| PatchError::OutOfRange(format!("source {index}")))?;
         if instance_location(node, &axes) != m.location {
             patch_location(text, &mut p, node, &m.location, &axes, &style);
         }
+    }
+
+    if !fresh_sources.is_empty() {
+        let node = sources_node.ok_or(PatchError::Missing("sources"))?;
+        append_children(text, &mut p, node, fresh_sources, &style);
     }
 
     let instances_node = root.child("instances");

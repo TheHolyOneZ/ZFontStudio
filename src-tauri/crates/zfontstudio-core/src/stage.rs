@@ -30,6 +30,8 @@ pub struct StagedSource {
 pub struct Staged {
     root: PathBuf,
     original_root: PathBuf,
+    original_dir: PathBuf,
+    absolute: bool,
     pub project: PathBuf,
     pub designspace: bool,
     pub sources: Vec<StagedSource>,
@@ -80,14 +82,51 @@ impl Staged {
         Ok(target)
     }
 
-    pub fn apply_designspace(&self, edit: &DesignspaceEdit) -> Result<(), StageError> {
+    pub fn apply_designspace(&mut self, edit: &DesignspaceEdit) -> Result<(), StageError> {
         if !self.designspace {
             return Err(StageError::NotAProject {
                 path: self.project.display().to_string(),
             });
         }
         save_designspace(&self.project, edit, None)?;
+        let mut doc = read_designspace(&self.project, &self.project)?;
+        if self.absolute {
+            self.rebase(&mut doc)?;
+        }
+        let dir = self.project.parent().unwrap_or(Path::new("")).to_path_buf();
+        let known = std::mem::take(&mut self.sources);
+        for s in &doc.sources {
+            let staged = normalize(&dir.join(&s.filename));
+            let master = s.layer.is_none();
+            if let Some(entry) = self.sources.iter_mut().find(|e| e.staged == staged) {
+                entry.master |= master;
+                continue;
+            }
+            let original = known
+                .iter()
+                .find(|k| k.staged == staged)
+                .map(|k| k.original.clone())
+                .unwrap_or_else(|| self.original_path(&staged));
+            self.sources.push(StagedSource { original, staged, master });
+        }
         Ok(())
+    }
+
+    fn rebase(&self, doc: &mut DesignSpaceDocument) -> Result<(), StageError> {
+        let dir = self.project.parent().unwrap_or(Path::new(""));
+        for s in &mut doc.sources {
+            let file = Path::new(&s.filename);
+            if !file.is_absolute() {
+                continue;
+            }
+            let original = normalize(&self.original_dir.join(file));
+            let staged = self.root.join(original.strip_prefix(&self.original_root).unwrap_or(&original));
+            s.filename = relative(dir, &staged).to_string_lossy().replace('\\', "/");
+        }
+        doc.save(&self.project).map_err(|e| StageError::Designspace {
+            path: self.project.display().to_string(),
+            message: e.to_string(),
+        })
     }
 }
 
@@ -218,6 +257,13 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), StageError> {
     Ok(())
 }
 
+fn read_designspace(path: &Path, shown: &Path) -> Result<DesignSpaceDocument, StageError> {
+    DesignSpaceDocument::load(path).map_err(|e| StageError::Designspace {
+        path: shown.display().to_string(),
+        message: e.to_string(),
+    })
+}
+
 pub fn stage_project(project: &Path, into: &Path) -> Result<Staged, StageError> {
     let project = normalize(project);
     let display = project.display().to_string();
@@ -226,10 +272,7 @@ pub fn stage_project(project: &Path, into: &Path) -> Result<Staged, StageError> 
     let mut ufos: Vec<(PathBuf, bool)> = Vec::new();
     let mut absolute = false;
     if is_designspace {
-        let d = DesignSpaceDocument::load(&project).map_err(|e| StageError::Designspace {
-            path: display.clone(),
-            message: e.to_string(),
-        })?;
+        let d = read_designspace(&project, &project)?;
         let dir = project.parent().unwrap_or(Path::new(""));
         for s in &d.sources {
             let file = Path::new(&s.filename);
@@ -262,6 +305,8 @@ pub fn stage_project(project: &Path, into: &Path) -> Result<Staged, StageError> 
     let mut staged = Staged {
         root: into.to_path_buf(),
         original_root: original_root.clone(),
+        original_dir: project.parent().unwrap_or(Path::new("")).to_path_buf(),
+        absolute,
         project: staged_of(&project),
         designspace: is_designspace,
         sources: Vec::new(),
@@ -280,16 +325,7 @@ pub fn stage_project(project: &Path, into: &Path) -> Result<Staged, StageError> 
     }
     if let Some(mut d) = doc {
         if absolute {
-            let dir = staged.project.parent().unwrap_or(Path::new("")).to_path_buf();
-            let base = project.parent().unwrap_or(Path::new("")).to_path_buf();
-            for s in &mut d.sources {
-                let original = normalize(&base.join(&s.filename));
-                s.filename = relative(&dir, &staged_of(&original)).to_string_lossy().replace('\\', "/");
-            }
-            d.save(&staged.project).map_err(|e| StageError::Designspace {
-                path: display.clone(),
-                message: e.to_string(),
-            })?;
+            staged.rebase(&mut d)?;
         } else {
             copy_file(&project, &staged.project)?;
         }

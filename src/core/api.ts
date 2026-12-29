@@ -34,6 +34,7 @@ import { createInterpolation, type InterpolationAccess } from "./designspace.ts"
 import { buildInstances, type InstanceBuild } from "./instances.ts";
 import { explicitPoints } from "./pathedit.ts";
 import { bind, formatOverrides, parseOverrides, unbind } from "./keymap.ts";
+import { masterAt, removeMaster, sourceId, styleAt, writeMaster, type AxisPreset } from "./masters.ts";
 import { createFontImport, type FontImportAccess, type FontImportBackend } from "./fontimport.ts";
 import { snapshotRecords, type ProjectSnapshot } from "./document/snapshot.ts";
 import { createDirtyTracker } from "./document/dirty.ts";
@@ -116,6 +117,8 @@ export { snap } from "./snap.ts";
 export type { SnapGuide, SnapResult, SnapTargets } from "./snap.ts";
 export { createInterpolation, designTriple } from "./designspace.ts";
 export { buildInstances, instanceInfo, postscriptName } from "./instances.ts";
+export { addAxis, AXIS_PRESETS, axisProblem, canRemoveAxis, canRemoveMaster, defaultMaster, masterAt, partnerValue, removeAxis, styleAt, validTag, valueOfStyle, widened } from "./masters.ts";
+export type { AxisPreset, AxisProblem } from "./masters.ts";
 export { ruleMatches, ruleSwaps } from "./rules.ts";
 export { needsLicenceCheck } from "./fontimport.ts";
 export { importSvg, looksLikeSvg, roundExpanded, SvgError } from "./svg.ts";
@@ -226,6 +229,42 @@ export interface BinaryFile {
 export interface NewFontBackend {
   pickFolder(title: string): Promise<string | null>;
   create(folder: string, plan: NewFontPlan): Promise<string>;
+}
+
+export interface NewDesignspace {
+  readonly ufo: string;
+  readonly family: string;
+  readonly axis: AxisPreset & { readonly hidden: boolean; readonly map: readonly (readonly [number, number])[] };
+  readonly source: { readonly styleName: string; readonly location: Readonly<Record<string, number>> };
+}
+
+export interface MasterBackend {
+  freePath(beside: string, family: string, style: string, taken: readonly string[]): Promise<string>;
+  createDesignspace(request: NewDesignspace): Promise<string>;
+}
+
+export interface NewMaster {
+  readonly from: string;
+  readonly name: string;
+  readonly at: Readonly<Record<string, number>>;
+  readonly instance: boolean;
+}
+
+export interface FirstMasters {
+  readonly axis: { readonly tag: string; readonly name: string };
+  readonly here: number;
+  readonly there: number;
+  readonly name: string;
+  readonly instance: boolean;
+}
+
+export type MasterResult = { readonly ok: true; readonly source: string } | { readonly ok: false; readonly failure: SaveFailure };
+
+export interface MasterAccess {
+  available(): boolean;
+  add(master: NewMaster): Promise<MasterResult>;
+  makeVariable(first: FirstMasters): Promise<MasterResult>;
+  remove(source: string): boolean;
 }
 
 export interface SaveTarget {
@@ -365,7 +404,8 @@ export function toSaveFailure(error: unknown): SaveFailure {
   if (typeof error === "object" && error !== null && "kind" in error && SAVE_FAILURE_KINDS.has(String(error.kind))) {
     return error as SaveFailure;
   }
-  return { kind: "other", message: error instanceof Error ? error.message : String(error) };
+  const message = typeof error === "object" && error !== null && "message" in error ? error.message : error;
+  return { kind: "other", message: String(message) };
 }
 
 const FAILURE_KINDS = new Set(["notAProject", "noSources", "designspace", "ufo", "interrupted"]);
@@ -633,6 +673,7 @@ export interface StudioApi {
   readonly interpolation: InterpolationAccess;
   readonly featureCode: FeatureCodeAccess;
   readonly fonts: FontImportAccess;
+  readonly masters: MasterAccess;
   readonly files: FileAccess;
   readonly links: LinkAccess;
   readonly outlines: OutlineAccess;
@@ -676,6 +717,7 @@ export interface StudioOptions {
   fileBackend?: FileBackend;
   linkBackend?: LinkBackend;
   newFontBackend?: NewFontBackend;
+  masterBackend?: MasterBackend;
   outlineBackend?: OutlineBackend;
   backupBackend?: BackupBackend;
   bridgeBackend?: BridgeBackend;
@@ -1014,6 +1056,11 @@ export function createStudio(options: StudioOptions): Studio {
   dirty.subscribe(scheduleJournal);
   store.subscribe((changed) => {
     if (changed.some(dirty.has)) scheduleJournal();
+    if (!switching && changed.includes(keys.project())) {
+      const sources = store.get<ProjectRecord>(keys.project())?.sources ?? [];
+      const current = master.get();
+      if (current && !sources.includes(current)) master.set(sources[0] ?? null);
+    }
   });
 
   async function readRecovery(path: string): Promise<RecoveryPayload | null> {
@@ -1252,6 +1299,77 @@ export function createStudio(options: StudioOptions): Studio {
     }
   }
 
+  const familyOf = (source: string): string => {
+    const family = store.get<InfoRecord>(keys.info(source))?.fields.familyName;
+    return family?.t === "string" && family.v.trim() ? family.v : (store.get<ProjectRecord>(keys.project())?.name ?? "");
+  };
+  const refuse = (message: string): MasterResult => ({ ok: false, failure: { kind: "other", message } });
+
+  function placeMaster(path: string, next: NewMaster): MasterResult {
+    let id: string | null = null;
+    activeHistory.transact({ key: "edit.addMaster", vars: { master: next.name } }, (tx) => {
+      id = writeMaster(store, tx, { ...next, path });
+    });
+    if (id === null) return refuse(sourceId("", path));
+    master.set(id);
+    return { ok: true, source: id };
+  }
+
+  const masters: MasterAccess = {
+    available: () => !!options.masterBackend && store.has(keys.project()),
+    async add(next) {
+      const backend = options.masterBackend;
+      const project = store.get<ProjectRecord>(keys.project());
+      const ds = store.get<DesignspaceRecord>(keys.designspace());
+      const from = store.get<SourceRecord>(keys.source(next.from));
+      if (!backend || !project || !ds || !from) return refuse(next.name);
+      const there = masterAt(ds, next.at);
+      if (there !== null) return refuse(there);
+      const session = activeSession;
+      try {
+        const path = await backend.freePath(from.path, familyOf(next.from), next.name, project.sources.map((sid) => sourceId("", sid)));
+        await settled();
+        return session === activeSession ? placeMaster(path, next) : refuse(next.name);
+      } catch (e) {
+        return { ok: false, failure: toSaveFailure(e) };
+      }
+    },
+    async makeVariable({ axis, here, there, name, instance }) {
+      const backend = options.masterBackend;
+      const session = activeSession;
+      const sid = store.get<ProjectRecord>(keys.project())?.sources[0];
+      const from = sid === undefined ? undefined : store.get<SourceRecord>(keys.source(sid));
+      if (!backend || !session || !from || store.has(keys.designspace()) || here === there) return refuse(name);
+      const family = familyOf(from.id);
+      try {
+        const ufo = sourceId("", from.path);
+        const path = await backend.freePath(from.path, family, name, [ufo]);
+        if (dirty.count() > 0 && !(await save()) && dirty.count() > 0) return { ok: false, failure: lastSaveFailure ?? { kind: "other", message: ufo } };
+        const file = await backend.createDesignspace({
+          ufo: from.path,
+          family,
+          axis: { ...axis, minimum: here, default: here, maximum: here, hidden: false, map: [] },
+          source: { styleName: from.name || styleAt(axis.tag, here) || family, location: { [axis.name]: here } },
+        });
+        if (!(await openPath(file))) return { ok: false, failure: { kind: "other", message: lastFailure && "message" in lastFailure ? lastFailure.message : file } };
+        const first = store.get<ProjectRecord>(keys.project())?.sources[0] ?? ufo;
+        const placed = placeMaster(path, { from: first, name, at: { [axis.name]: there }, instance });
+        if (placed.ok) await closeTab(session.id);
+        return placed;
+      } catch (e) {
+        return { ok: false, failure: toSaveFailure(e) };
+      }
+    },
+    remove(source) {
+      const name = store.get<SourceRecord>(keys.source(source))?.name ?? source;
+      let done = false;
+      activeHistory.transact({ key: "edit.removeMaster", vars: { master: name } }, (tx) => {
+        done = removeMaster(store, tx, source);
+      });
+      return done;
+    },
+  };
+
   events.on("project:opened", () => settleExport(null, null));
 
   const api: StudioApi = {
@@ -1277,6 +1395,7 @@ export function createStudio(options: StudioOptions): Studio {
     interpolation,
     featureCode,
     fonts: createFontImport(options.fontImportBackend, (path) => api.project.openPath(path)),
+    masters,
     color: createColorAccess(store),
     outlines: {
       available: () => !!options.outlineBackend,

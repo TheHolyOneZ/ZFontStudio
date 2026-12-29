@@ -87,6 +87,7 @@ export interface SourceRecord {
   readonly path: string;
   readonly location: Readonly<Record<string, number>>;
   readonly layers: readonly string[];
+  readonly origin?: string;
 }
 
 export interface InfoRecord {
@@ -126,6 +127,7 @@ export type ProjectFailure =
   | { readonly kind: "designspace" | "ufo" | "interrupted" | "other"; readonly path: string; readonly message: string };
 
 export interface AxisRecord {
+  readonly index?: number;
   readonly name: string;
   readonly tag: string;
   readonly minimum: number;
@@ -168,6 +170,7 @@ export interface RuleRecord {
 
 export interface DesignspaceRecord {
   readonly kind: "designspace";
+  readonly base?: string;
   readonly axes: readonly AxisRecord[];
   readonly instances: readonly InstanceRecord[];
   readonly masters: readonly MasterRecord[];

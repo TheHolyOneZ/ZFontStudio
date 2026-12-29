@@ -31,6 +31,8 @@ pub struct LayerChange {
 pub struct SourceChanges {
     pub path: String,
     #[serde(default)]
+    pub create_from: Option<String>,
+    #[serde(default)]
     pub glyphs: Vec<GlyphChange>,
     pub info: Option<Map<String, Json>>,
     pub lib: Option<Map<String, Json>>,
@@ -371,7 +373,7 @@ fn create_layers<'a>(
     w.write(&path, &out)
 }
 
-fn check_format(ufo: &Path) -> Result<(), SaveError> {
+pub fn check_format(ufo: &Path) -> Result<(), SaveError> {
     let path = ufo.join("metainfo.plist");
     let meta = read_dict(&path)?;
     let version = meta.get("formatVersion").and_then(|v| v.as_signed_integer()).unwrap_or(0);
@@ -473,7 +475,10 @@ fn save_layer_glyphs(ufo: &Path, dir: &str, changes: &[&GlyphChange], w: &mut Wr
 }
 
 pub fn save_designspace(path: &Path, edit: &DesignspaceEdit, backup: Option<&mut Backup>) -> Result<SaveReport, SaveError> {
-    let text = fs::read_to_string(path).map_err(|e| io(path, e))?;
+    let text = match &edit.base {
+        Some(base) => base.clone(),
+        None => fs::read_to_string(path).map_err(|e| io(path, e))?,
+    };
     let patched = patch_designspace(&text, edit).map_err(|e| malformed(path, e.to_string()))?;
     let mut w = Writer {
         backup,
@@ -483,12 +488,67 @@ pub fn save_designspace(path: &Path, edit: &DesignspaceEdit, backup: Option<&mut
     Ok(w.report)
 }
 
+fn copy_folder(from: &Path, to: &Path) -> Result<(), SaveError> {
+    fs::create_dir_all(to).map_err(|e| io(to, e))?;
+    for entry in fs::read_dir(from).map_err(|e| io(from, e))? {
+        let source = entry.map_err(|e| io(from, e))?.path();
+        let Some(name) = source.file_name() else { continue };
+        let target = to.join(name);
+        if source.is_dir() {
+            copy_folder(&source, &target)?;
+        } else {
+            fs::copy(&source, &target).map_err(|e| io(&source, e))?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_ufo(from: &Path, ufo: &Path) -> Result<(), SaveError> {
+    if ufo.exists() {
+        return Ok(());
+    }
+    check_format(from)?;
+    let half = ufo.with_extension("zfs-tmp");
+    if half.exists() {
+        fs::remove_dir_all(&half).map_err(|e| io(&half, e))?;
+    }
+    let copied = copy_folder(from, &half).and_then(|()| fs::rename(&half, ufo).map_err(|e| io(ufo, e)));
+    if copied.is_err() {
+        let _ = fs::remove_dir_all(&half);
+    }
+    copied
+}
+
+fn leftover_glyphs(ufo: &Path, dirs: &HashMap<String, String>, glyphs: &[GlyphChange]) -> Result<Vec<GlyphChange>, SaveError> {
+    let wanted: HashSet<(&str, &str)> = glyphs.iter().map(|g| (g.layer.as_str(), g.name.as_str())).collect();
+    let mut out = Vec::new();
+    for (layer, dir) in dirs {
+        for name in read_dict(&ufo.join(dir).join("contents.plist"))?.keys() {
+            if !wanted.contains(&(layer.as_str(), name.as_str())) {
+                out.push(GlyphChange {
+                    layer: layer.clone(),
+                    name: name.clone(),
+                    glyph: None,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub fn save_source(changes: &SourceChanges, backup: Option<&mut Backup>) -> Result<SaveReport, SaveError> {
     let ufo = Path::new(&changes.path);
+    if let Some(from) = &changes.create_from {
+        copy_ufo(Path::new(from), ufo)?;
+    }
     check_format(ufo)?;
     let mut dirs = layer_dirs(ufo)?;
+    let leftovers = match changes.create_from {
+        Some(_) => leftover_glyphs(ufo, &dirs, &changes.glyphs)?,
+        None => Vec::new(),
+    };
     let mut by_layer: BTreeMap<&str, Vec<&GlyphChange>> = BTreeMap::new();
-    for change in &changes.glyphs {
+    for change in changes.glyphs.iter().chain(&leftovers) {
         by_layer.entry(change.layer.as_str()).or_default().push(change);
     }
     let mut w = Writer {

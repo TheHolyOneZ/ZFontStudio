@@ -1,10 +1,33 @@
 import { useState } from "react";
-import type { AxisRecord, DesignspaceRecord, InstanceRecord, MasterRecord, StudioApi } from "../../core/api.ts";
+import { canRemoveAxis, canRemoveMaster, defaultMaster, type AxisRecord, type DesignspaceRecord, type InstanceRecord, type MasterRecord, type StudioApi } from "../../core/api.ts";
 import { Button } from "../../ui/Button.tsx";
 import { FieldRow, NumberField, TextField } from "../../ui/Field.tsx";
 import { useRecord } from "../../ui/hooks.ts";
 import { MapCurve } from "./MapCurve.tsx";
 import { formatMap, nextInstanceName, parseMap, rangeProblem } from "./axes.ts";
+
+const GUIDE = "https://github.com/TheHolyOneZ/ZFontStudio/blob/main/docs/variable-fonts.md";
+
+function GuideButton({ api }: { api: StudioApi }) {
+  return api.links.available() ? <Button onClick={() => void api.links.open(GUIDE)}>{api.t("fontinfo.guide")}</Button> : null;
+}
+
+function FirstMasterInfo({ api }: { api: StudioApi }) {
+  return (
+    <section className="fi-section" aria-labelledby="fi-variable">
+      <h2 id="fi-variable" className="fi-heading">
+        {api.t("fontinfo.variable")}
+      </h2>
+      <p className="fi-note">{api.t("fontinfo.variableNote")}</p>
+      <div className="fi-start">
+        <Button tone="primary" onClick={() => void api.commands.execute("masters.add")}>
+          {api.t("command.addMaster")}
+        </Button>
+        <GuideButton api={api} />
+      </div>
+    </section>
+  );
+}
 
 type Label = Parameters<StudioApi["transact"]>[0];
 
@@ -12,7 +35,11 @@ export function DesignspaceInfo({ api }: { api: StudioApi }) {
   const ds = useRecord<DesignspaceRecord>(api, api.keys.designspace());
   const [mapError, setMapError] = useState<{ axis: string; text: string } | null>(null);
   const [rangeError, setRangeError] = useState<string | null>(null);
-  if (!ds || ds.axes.length === 0) return null;
+  const designer = api.mode() === "designer" && api.masters.available();
+  if (!ds) return designer ? <FirstMasterInfo api={api} /> : null;
+  if (ds.axes.length === 0 && !designer) return null;
+  const project = api.project.current();
+  const main = defaultMaster(ds);
 
   const write = (label: Label, change: (d: DesignspaceRecord) => DesignspaceRecord) =>
     api.transact(label, (tx) => {
@@ -54,9 +81,12 @@ export function DesignspaceInfo({ api }: { api: StudioApi }) {
   return (
     <>
       <section className="fi-section" aria-labelledby="fi-axes">
-        <h2 id="fi-axes" className="fi-heading">
-          {api.t("fontinfo.axes")}
-        </h2>
+        <div className="fi-heading-row">
+          <h2 id="fi-axes" className="fi-heading">
+            {api.t("fontinfo.axes")}
+          </h2>
+          {designer && <Button onClick={() => void api.commands.execute("masters.add-axis")}>{api.t("masters.addAxis")}</Button>}
+        </div>
         {ds.axes.map((a, i) => (
           <div key={a.name} className="fi-block">
             <div className="fi-block-head">
@@ -89,14 +119,31 @@ export function DesignspaceInfo({ api }: { api: StudioApi }) {
               }}
             />
             {!a.values && a.maximum > a.minimum && <MapCurve api={api} axis={a} onChange={(map) => setAxis(i, { map })} />}
+            {designer && ds.axes.length > 1 && (
+              <div className="fi-actions">
+                {!canRemoveAxis(ds, a.name) && <span className="fi-reason">{api.t("fontinfo.axisInUse")}</span>}
+                <Button disabled={!canRemoveAxis(ds, a.name)} aria-label={api.t("edit.removeAxis", { axis: a.name })} onClick={() => void api.commands.execute("masters.remove-axis", { axis: a.name })}>
+                  {api.t("fontinfo.removeInstance")}
+                </Button>
+              </div>
+            )}
           </div>
         ))}
       </section>
       <section className="fi-section" aria-labelledby="fi-masters">
-        <h2 id="fi-masters" className="fi-heading">
-          {api.t("fontinfo.masters")}
-        </h2>
+        <div className="fi-heading-row">
+          <h2 id="fi-masters" className="fi-heading">
+            {api.t("fontinfo.masters")}
+          </h2>
+          {designer && (
+            <div className="fi-start">
+              <GuideButton api={api} />
+              <Button onClick={() => void api.commands.execute("masters.add")}>{api.t("masters.add")}</Button>
+            </div>
+          )}
+        </div>
         <p className="fi-note">{api.t("fontinfo.mastersNote")}</p>
+        {designer && ds.masters.length > 1 && <p className="fi-note">{api.t("fontinfo.removeMasterNote")}</p>}
         {ds.masters.map((m, i) => (
           <div key={`${m.source}/${m.layer ?? ""}`} className="fi-block">
             <span className="fi-block-title">{m.name}</span>
@@ -105,6 +152,17 @@ export function DesignspaceInfo({ api }: { api: StudioApi }) {
                 <NumberField key={a.name} label={a.name} value={m.location[a.name] ?? null} onCommit={(v) => setMaster(i, { location: { ...m.location, [a.name]: v } })} />
               ))}
             </FieldRow>
+            {designer && project && ds.masters.length > 1 && !m.layer && (
+              <div className="fi-actions">
+                {m.source === main ? (
+                  <span className="fi-reason">{api.t("fontinfo.defaultMaster")}</span>
+                ) : (
+                  <Button disabled={!canRemoveMaster(project, ds, m.source)} aria-label={api.t("edit.removeMaster", { master: m.name })} onClick={() => void api.commands.execute("masters.remove", { source: m.source })}>
+                    {api.t("fontinfo.removeInstance")}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </section>

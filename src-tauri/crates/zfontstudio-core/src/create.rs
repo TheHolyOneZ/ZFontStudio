@@ -1,5 +1,7 @@
+use crate::designspace::{new_designspace, AxisEdit, MasterEdit};
 use norad::{Contour, ContourPoint, Font, Glyph, PointType};
 use serde::Deserialize;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Deserialize)]
@@ -129,6 +131,68 @@ pub fn create_font(folder: &Path, request: &NewFont) -> Result<PathBuf, CreateEr
         message: e.to_string(),
     })?;
     Ok(path)
+}
+
+pub fn free_source_path(beside: &Path, family: &str, style: &str, taken: &[String]) -> PathBuf {
+    let folder = beside.parent().unwrap_or(Path::new(""));
+    let stem = format!("{}-{}", safe_stem(family), safe_stem(style));
+    let taken: Vec<String> = taken.iter().map(|t| t.to_lowercase()).collect();
+    std::iter::once(format!("{stem}.ufo"))
+        .chain((2..).map(|n| format!("{stem} {n}.ufo")))
+        .find(|name| !taken.contains(&name.to_lowercase()) && !folder.join(name).exists())
+        .map(|name| folder.join(name))
+        .unwrap_or_default()
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewDesignspace {
+    pub ufo: String,
+    pub family: String,
+    pub axis: AxisEdit,
+    pub source: MasterEdit,
+}
+
+pub fn create_designspace(request: &NewDesignspace) -> Result<PathBuf, CreateError> {
+    let ufo = Path::new(&request.ufo);
+    let folder = ufo.parent().unwrap_or(Path::new(""));
+    let failed = |path: &Path, message: String| CreateError::Write {
+        path: path.display().to_string(),
+        message,
+    };
+    let name = ufo
+        .file_name()
+        .ok_or_else(|| failed(ufo, "the font has no file name".into()))?
+        .to_string_lossy()
+        .into_owned();
+    let source = MasterEdit {
+        filename: name,
+        ..request.source.clone()
+    };
+    let text = new_designspace(&request.axis, &source);
+    let stem = safe_stem(&request.family);
+    let mut n = 1;
+    loop {
+        let file = if n == 1 {
+            format!("{stem}.designspace")
+        } else {
+            format!("{stem} {n}.designspace")
+        };
+        let path = folder.join(file);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut out) => {
+                return match out.write_all(text.as_bytes()) {
+                    Ok(()) => Ok(path),
+                    Err(e) => {
+                        let _ = std::fs::remove_file(&path);
+                        Err(failed(&path, e.to_string()))
+                    }
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+            Err(e) => return Err(failed(&path, e.to_string())),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -24,6 +24,7 @@ export interface SourceSnapshot {
 export interface ProjectSnapshot {
   readonly name: string;
   readonly path: string;
+  readonly base?: string;
   readonly format: "ufo" | "designspace";
   readonly warnings: readonly ProjectWarning[];
   readonly sources: readonly SourceSnapshot[];
@@ -45,7 +46,7 @@ export function* snapshotRecords(snap: ProjectSnapshot): Generator<readonly [str
   yield [keys.project(), project];
   if (snap.format === "designspace") {
     const masters = snap.masters ?? snap.sources.map((s, index) => ({ index, source: s.id, name: s.name, location: s.location }));
-    const record = { kind: "designspace" as const, axes: snap.axes ?? [], instances: snap.instances ?? [], masters };
+    const record = { kind: "designspace" as const, axes: snap.axes ?? [], instances: snap.instances ?? [], masters, ...(snap.base === undefined ? {} : { base: snap.base }) };
     yield [keys.designspace(), snap.rules && snap.rules.length > 0 ? { ...record, rules: snap.rules } : record];
   }
   for (const s of snap.sources) {

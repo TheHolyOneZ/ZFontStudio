@@ -150,6 +150,7 @@ pub struct SourceSnapshot {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AxisSnapshot {
+    pub index: usize,
     pub name: String,
     pub tag: String,
     pub minimum: f64,
@@ -208,6 +209,8 @@ pub struct MasterSnapshot {
 pub struct ProjectSnapshot {
     pub name: String,
     pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
     pub format: &'static str,
     pub warnings: Vec<ProjectWarning>,
     pub sources: Vec<SourceSnapshot>,
@@ -237,7 +240,7 @@ pub fn piecewise_map(v: f64, map: &[(f64, f64)]) -> f64 {
     v
 }
 
-fn axis_snapshot(axis: &Axis) -> AxisSnapshot {
+fn axis_snapshot((index, axis): (usize, &Axis)) -> AxisSnapshot {
     let mut map: Vec<(f64, f64)> = axis.map.iter().flatten().map(|m| (m.input, m.output)).collect();
     map.sort_by(|a, b| a.0.total_cmp(&b.0));
     map.dedup_by(|a, b| a.0 == b.0);
@@ -245,6 +248,7 @@ fn axis_snapshot(axis: &Axis) -> AxisSnapshot {
     let lowest = values.iter().flatten().copied().fold(f64::INFINITY, f64::min);
     let highest = values.iter().flatten().copied().fold(f64::NEG_INFINITY, f64::max);
     AxisSnapshot {
+        index,
         name: axis.name.clone(),
         tag: axis.tag.clone(),
         minimum: axis.minimum.unwrap_or(if lowest.is_finite() { lowest } else { axis.default }),
@@ -554,6 +558,7 @@ pub fn load_project(path: &Path) -> Result<ProjectSnapshot, ProjectError> {
             Ok(ProjectSnapshot {
                 name,
                 path: ufo.display().to_string(),
+                base: None,
                 format: "ufo",
                 warnings,
                 sources: vec![source],
@@ -569,7 +574,7 @@ pub fn load_project(path: &Path) -> Result<ProjectSnapshot, ProjectError> {
                 message: e.to_string(),
             })?;
             let base = ds.parent().unwrap_or(Path::new("."));
-            let axes: Vec<AxisSnapshot> = doc.axes.iter().map(axis_snapshot).collect();
+            let axes: Vec<AxisSnapshot> = doc.axes.iter().enumerate().map(axis_snapshot).collect();
             let mut files: Vec<&norad::designspace::Source> = Vec::new();
             for s in &doc.sources {
                 match files.iter().position(|f| f.filename == s.filename) {
@@ -649,6 +654,7 @@ pub fn load_project(path: &Path) -> Result<ProjectSnapshot, ProjectError> {
             Ok(ProjectSnapshot {
                 name,
                 path: ds.display().to_string(),
+                base: std::fs::read_to_string(&ds).ok(),
                 format: "designspace",
                 warnings,
                 sources,

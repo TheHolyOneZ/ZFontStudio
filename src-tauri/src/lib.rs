@@ -11,7 +11,7 @@ use zfontstudio_compile::import::{
 use zfontstudio_core::designspace::DesignspaceEdit;
 use zfontstudio_core::project::{load_project, ProjectError, ProjectSnapshot};
 use zfontstudio_core::save::{
-    list_backups as stored_backups, prune_backups, restore_backup as restore_set, save_designspace, save_source, Backup, BackupSet,
+    check_format, list_backups as stored_backups, prune_backups, restore_backup as restore_set, save_designspace, save_source, Backup, BackupSet,
     SaveError, SourceChanges,
 };
 
@@ -331,6 +331,21 @@ async fn create_font(folder: String, request: zfontstudio_core::create::NewFont)
 }
 
 #[tauri::command]
+fn create_designspace(request: zfontstudio_core::create::NewDesignspace) -> Result<String, zfontstudio_core::create::CreateError> {
+    zfontstudio_core::create::create_designspace(&request).map(|p| p.display().to_string())
+}
+
+#[tauri::command]
+fn free_source_path(beside: String, family: String, style: String, taken: Vec<String>) -> Result<String, SaveError> {
+    let beside = Path::new(&beside);
+    if beside.exists() {
+        check_format(beside)?;
+    }
+    let path = zfontstudio_core::create::free_source_path(beside, &family, &style, &taken);
+    Ok(path.display().to_string())
+}
+
+#[tauri::command]
 fn write_recovery(project: String, payload: serde_json::Value) -> Result<(), String> {
     store::write_json_atomic(&store::recovery_path(Path::new(&project)), &payload)
 }
@@ -411,6 +426,8 @@ pub fn run() {
             list_backups,
             restore_backup,
             create_font,
+            create_designspace,
+            free_source_path,
             import_font,
             write_recovery,
             read_recovery,

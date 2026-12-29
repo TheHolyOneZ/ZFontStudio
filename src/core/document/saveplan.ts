@@ -2,6 +2,7 @@ import {
   keys,
   parseKey,
   type DesignspaceRecord,
+  type DocRecord,
   type FeaturesRecord,
   type GlyphRecord,
   type GroupRecord,
@@ -10,6 +11,7 @@ import {
   type LayerRecord,
   type LibRecord,
   type PlistDict,
+  type ProjectRecord,
   type SourceRecord,
 } from "./model.ts";
 import type { DocumentStore } from "./store.ts";
@@ -30,6 +32,7 @@ export interface LayerChange {
 
 export interface SourceChanges {
   path: string;
+  createFrom?: string;
   glyphs: GlyphChange[];
   layers: LayerChange[];
   info?: PlistDict;
@@ -40,8 +43,10 @@ export interface SourceChanges {
 }
 
 export interface DesignspaceEdit {
-  readonly axes: readonly { index: number; minimum: number; default: number; maximum: number; hidden: boolean; map: readonly (readonly [number, number])[] }[];
-  readonly masters: readonly { index: number; location: Readonly<Record<string, number>> }[];
+  readonly base?: string;
+  readonly keep: readonly string[];
+  readonly axes: readonly { index?: number; name: string; tag: string; minimum: number; default: number; maximum: number; hidden: boolean; map: readonly (readonly [number, number])[] }[];
+  readonly masters: readonly { index?: number; filename: string; styleName: string; location: Readonly<Record<string, number>> }[];
   readonly instances: readonly {
     index?: number;
     name: string;
@@ -59,10 +64,13 @@ export interface SaveRequest {
   readonly designspace?: DesignspaceEdit;
 }
 
-export function designspaceEdit(ds: DesignspaceRecord): DesignspaceEdit {
+export function designspaceEdit(ds: DesignspaceRecord, project?: ProjectRecord): DesignspaceEdit {
+  const byPosition = ds.base === undefined && ds.axes.every((a) => a.index === undefined);
   return {
-    axes: ds.axes.map((a, index) => ({ index, minimum: a.minimum, default: a.default, maximum: a.maximum, hidden: a.hidden, map: a.map })),
-    masters: ds.masters.flatMap((m) => (m.index === undefined ? [] : [{ index: m.index, location: m.location }])),
+    base: ds.base,
+    keep: (project?.warnings ?? []).flatMap((w) => (w.kind === "sourceFailed" ? [w.source] : [])),
+    axes: ds.axes.map((a, i) => ({ index: byPosition ? i : a.index, name: a.name, tag: a.tag, minimum: a.minimum, default: a.default, maximum: a.maximum, hidden: a.hidden, map: a.map })),
+    masters: ds.masters.map((m) => ({ index: m.index, filename: m.source, styleName: m.name, location: m.location })),
     instances: ds.instances.map((i) => ({
       index: i.index,
       name: i.name,
@@ -86,6 +94,25 @@ function glyphData(record: GlyphRecord): GlyphData {
   return data;
 }
 
+function wholeSource(store: DocumentStore, sid: string, source: SourceRecord, createFrom: string): SourceChanges {
+  const records = <T extends DocRecord>(prefix: string) => store.list(prefix).flatMap((key) => store.get<T>(key) ?? []);
+  return {
+    path: source.path,
+    createFrom,
+    glyphs: source.layers.flatMap((layer) => records<GlyphRecord>(keys.glyphsOf(sid, layer)).map((g) => ({ layer, name: g.name, glyph: glyphData(g) }))),
+    layers: source.layers.flatMap((layer) => store.get<LayerRecord>(keys.layer(sid, layer)) ?? []).map(layerChange),
+    info: store.get<InfoRecord>(keys.info(sid))?.fields ?? {},
+    lib: store.get<LibRecord>(keys.lib(sid))?.value ?? {},
+    features: store.get<FeaturesRecord>(keys.features(sid))?.text ?? "",
+    groups: Object.fromEntries(records<GroupRecord>(keys.groupsOf(sid)).map((g) => [g.name, g.members])),
+    kerning: records<KerningRecord>(keys.kernOf(sid)).map((k) => [k.first, k.second, k.value]),
+  };
+}
+
+function layerChange({ name, color, lib }: LayerRecord): LayerChange {
+  return color === undefined ? { name, lib } : { name, color, lib };
+}
+
 export function planSave(store: DocumentStore, project: string, dirty: readonly string[]): SavePlan {
   const bySource = new Map<string, SourceChanges>();
   const unsupported: string[] = [];
@@ -101,18 +128,31 @@ export function planSave(store: DocumentStore, project: string, dirty: readonly 
     return entry;
   };
 
+  const created = new Set<string>();
+  for (const key of dirty) {
+    const source = key.startsWith("source:") ? store.get<SourceRecord>(key) : undefined;
+    if (!source?.origin) continue;
+    created.add(source.id);
+    bySource.set(source.id, wholeSource(store, source.id, source, source.origin));
+  }
+
   let designspace: DesignspaceEdit | undefined;
   for (const key of dirty) {
     const { kind, parts } = parseKey(key);
     if (kind === "designspace") {
       const ds = store.get<DesignspaceRecord>(key);
       if (ds) {
-        designspace = designspaceEdit(ds);
+        designspace = designspaceEdit(ds, store.get<ProjectRecord>(keys.project()));
         saved.push(key);
       } else unsupported.push(key);
       continue;
     }
     const sid = parts[0];
+    const removed = sid !== undefined && !store.has(keys.source(sid));
+    if (kind === "project" ? store.has(keys.designspace()) : removed || created.has(sid)) {
+      saved.push(key);
+      continue;
+    }
     const entry = sid === undefined ? null : sourceFor(sid);
     if (!entry || kind === "source" || kind === "project") {
       unsupported.push(key);
@@ -130,7 +170,7 @@ export function planSave(store: DocumentStore, project: string, dirty: readonly 
           unsupported.push(key);
           continue;
         }
-        entry.layers.push(record.color === undefined ? { name: record.name, lib: record.lib } : { name: record.name, color: record.color, lib: record.lib });
+        entry.layers.push(layerChange(record));
         break;
       }
       case "info":

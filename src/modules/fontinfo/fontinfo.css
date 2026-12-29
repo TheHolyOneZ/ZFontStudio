@@ -179,7 +179,19 @@
 
 .fi-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 10px;
+}
+
+.fi-start {
+  display: flex;
+  gap: 8px;
+}
+
+.fi-reason {
+  color: var(--text-tertiary);
+  font-size: var(--fs-12);
 }
 
 .fi-vertical {

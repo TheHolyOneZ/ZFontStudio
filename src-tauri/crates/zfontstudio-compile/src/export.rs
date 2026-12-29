@@ -582,12 +582,14 @@ fn stem_of(path: &Path) -> String {
 
 pub fn export(request: &ExportRequest, scratch: &Path) -> Result<ExportSummary, ExportError> {
     let project = Path::new(&request.project);
-    let staged = stage_project(project, scratch)?;
+    let mut staged = stage_project(project, scratch)?;
     if let Some(edit) = &request.designspace {
-        staged.apply_designspace(edit).map_err(|e| match e {
-            StageError::Save(e) => from_save(e, Some(&staged)),
-            other => other.into(),
-        })?;
+        if let Err(e) = staged.apply_designspace(edit) {
+            return Err(match e {
+                StageError::Save(e) => from_save(e, Some(&staged)),
+                other => other.into(),
+            });
+        }
     }
     for change in &request.sources {
         staged.apply(change).map_err(|e| match e {

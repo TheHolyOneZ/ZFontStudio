@@ -4,6 +4,38 @@ All notable changes to ZFontStudio are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-29
+
+A font with one master can now become a variable font inside the app, with
+new commands for masters and axes and a guide that explains the steps.
+
+### Added
+
+- **Add a master.** For a font that is a single UFO, it asks what changes
+  between the masters (weight, width, optical size, slant, italic or an axis of
+  your own) and where the two sit, then makes the designspace for you. The new
+  master starts as a copy of the one you have, with its spacing, kerning,
+  groups and features, so everything interpolates from the start. It is in the
+  font view next to the search field, in the Info view and in the command
+  palette, in Type Designer mode. Reported by webbxplorer-personal. (#5)
+- **More masters and axes.** In a designspace, Add a master copies any master
+  to a new position and widens the axis when needed. Add an axis gives every
+  master the default value first. Both can be undone, and a new master can be
+  exported before you save. Reported by
+  webbxplorer-personal. (#5)
+- **Remove a master or an axis.** In the Info view. The UFO of a removed master
+  stays in its folder. The default master, and axes that masters or rules use,
+  can't be removed.
+- **A guide to variable fonts.** It covers masters, axes and instances, the
+  first Bold, and what to do when a glyph does not interpolate. Read the guide
+  in the Info view opens it. Reported by webbxplorer-personal. (#5)
+
+### Fixed
+
+- **Saving after an instance was removed.** Removing an instance, saving, and
+  then changing the designspace again could stop the next save with an error or
+  write the change to the wrong instance.
+
 ## [0.3.0] — 2026-12-15
 
 Rulers on the glyph canvas, guides you pull out of them, and Before and After

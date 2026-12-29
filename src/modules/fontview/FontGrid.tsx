@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, CopyPlus, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { bestMatch, isNote, matchesGlyph, type GlyphRecord, type ProjectRecord, type SlotProps, type SourceRecord } from "../../core/api.ts";
 import { useObservable, useRecord, useRevision, useSetting, useStructure, useUnsaved } from "../../ui/hooks.ts";
 import { gridMove, passes, rangeSelect, rowCategory, rowScript, type FilterContext } from "./filters.ts";
@@ -214,6 +214,11 @@ export function FontGrid({ api }: SlotProps) {
       <div className="fv-bar">
         {sources.length > 1 && (
           <Select className="fv-field" aria-label={api.t("glyphs.source")} value={source} options={sources.map((sid) => ({ value: sid, label: sourceName(sid) }))} onChange={(v) => api.master.set(v)} />
+        )}
+        {api.mode() === "designer" && api.masters.available() && (
+          <button type="button" className="fv-tool" aria-label={api.t("command.addMaster")} title={api.t("command.addMaster")} onClick={() => void api.commands.execute("masters.add")}>
+            <CopyPlus size={14} />
+          </button>
         )}
         <input
           className="fv-field fv-search"

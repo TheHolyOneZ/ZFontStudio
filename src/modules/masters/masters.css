@@ -1,0 +1,127 @@
+.ms-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ms-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ms-select {
+  width: 100%;
+  height: 30px;
+}
+
+.ms-line {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+}
+
+.ms-line-labels {
+  height: 34px;
+}
+
+.ms-line::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+
+.ms-stop {
+  position: absolute;
+  inset: 0 6px;
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ms-stop i {
+  position: absolute;
+  top: 2px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--text-secondary);
+  border-radius: 50%;
+  background: var(--panel-bg);
+  pointer-events: auto;
+}
+
+.ms-stop-next i {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.ms-stop b {
+  position: absolute;
+  top: 17px;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-stop b[data-side="start"] {
+  left: -5px;
+}
+
+.ms-stop b[data-side="end"] {
+  left: 5px;
+  transform: translateX(-100%);
+}
+
+.ms-stop-next b {
+  color: var(--text-primary);
+}
+
+.ms-axes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ms-axes legend {
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.ms-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 110px) 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-13);
+}
+
+.ms-axis > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-13);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-stop {
+    transition: none;
+  }
+}

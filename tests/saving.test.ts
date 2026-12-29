@@ -287,7 +287,10 @@ test("an edited designspace record is saved as a designspace edit with the origi
   assert.equal(await studio.api.project.save(), true);
   const request = saved[0] as { sources: unknown[]; designspace: { masters: unknown[]; instances: { index?: number; name: string }[] } };
   assert.deepEqual(request.sources, []);
-  assert.deepEqual(request.designspace.masters, [{ index: 1, location: { Weight: 400 } }, { index: 2, location: { Weight: 900 } }]);
+  assert.deepEqual(request.designspace.masters, [
+    { index: 1, filename: "R.ufo", styleName: "Regular", location: { Weight: 400 } },
+    { index: 2, filename: "B.ufo", styleName: "Bold", location: { Weight: 900 } },
+  ]);
   assert.deepEqual(request.designspace.instances.map((i) => [i.index, i.name]), [[0, "Medium"], [undefined, "Black"]]);
   assert.equal(studio.api.project.unsaved.count(), 0);
 });
