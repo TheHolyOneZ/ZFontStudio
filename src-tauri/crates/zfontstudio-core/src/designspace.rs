@@ -546,7 +546,14 @@ fn axis_text(edit: &AxisEdit, indent: &str, style: &Style) -> String {
     let maps: String = edit
         .map
         .iter()
-        .map(|(i, o)| format!("{indent}{}<map input={q}{}{q} output={q}{}{q}/>{nl}", style.unit, number(*i), number(*o)))
+        .map(|(i, o)| {
+            format!(
+                "{indent}{}<map input={q}{}{q} output={q}{}{q}/>{nl}",
+                style.unit,
+                number(*i),
+                number(*o)
+            )
+        })
         .collect();
     format!("{indent}<axis{attrs}>{nl}{maps}{indent}</axis>{nl}")
 }
@@ -595,8 +602,8 @@ fn child_indent(text: &str, children: &[&Node], style: &Style) -> String {
 
 fn drop_axis_uses(text: &str, p: &mut Patches, node: &Node, gone: &[String]) {
     for child in &node.children {
-        let names_axis = matches!(child.name.as_str(), "dimension" | "axis-subset")
-            && child.attr("name").is_some_and(|a| gone.contains(&a.value));
+        let names_axis =
+            matches!(child.name.as_str(), "dimension" | "axis-subset") && child.attr("name").is_some_and(|a| gone.contains(&a.value));
         if names_axis {
             let (start, end) = element_line_span(text, child);
             p.replace(start, end, String::new());
@@ -717,7 +724,11 @@ pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, P
                 let first = root.children.first().ok_or(PatchError::Missing("sources"))?;
                 let outer = line_indent(text, first.start);
                 let at = first.start - outer.len();
-                p.replace(at, at, format!("{outer}<axes>{nl}{fresh_axes}{outer}</axes>{nl}", nl = style.newline));
+                p.replace(
+                    at,
+                    at,
+                    format!("{outer}<axes>{nl}{fresh_axes}{outer}</axes>{nl}", nl = style.newline),
+                );
             }
         }
     }
@@ -726,8 +737,7 @@ pub fn patch_designspace(text: &str, edit: &DesignspaceEdit) -> Result<String, P
     let sources_node = root.child("sources");
     let source_nodes: Vec<&Node> = sources_node.map(|s| s.children_named("source").collect()).unwrap_or_default();
     for (i, node) in source_nodes.iter().enumerate() {
-        let kept = edit.masters.iter().any(|m| m.index == Some(i))
-            || node.attr("filename").is_none_or(|a| edit.keep.contains(&a.value));
+        let kept = edit.masters.iter().any(|m| m.index == Some(i)) || node.attr("filename").is_none_or(|a| edit.keep.contains(&a.value));
         if !kept {
             let (start, end) = element_line_span(text, node);
             p.replace(start, end, String::new());

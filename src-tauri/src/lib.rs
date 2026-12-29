@@ -11,8 +11,8 @@ use zfontstudio_compile::import::{
 use zfontstudio_core::designspace::DesignspaceEdit;
 use zfontstudio_core::project::{load_project, ProjectError, ProjectSnapshot};
 use zfontstudio_core::save::{
-    check_format, list_backups as stored_backups, prune_backups, restore_backup as restore_set, save_designspace, save_source, Backup, BackupSet,
-    SaveError, SourceChanges,
+    check_format, list_backups as stored_backups, prune_backups, restore_backup as restore_set, save_designspace, save_source, Backup,
+    BackupSet, SaveError, SourceChanges,
 };
 
 const BACKUP_SETS: usize = 20;
